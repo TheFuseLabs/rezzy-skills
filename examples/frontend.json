@@ -1,0 +1,75 @@
+{
+  "sections": [
+    {
+      "title": "Education",
+      "items": [
+        {
+          "id": "degree",
+          "bullets": [
+            "Coursework in Databases, Operating Systems and Human-Computer Interaction."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Experience",
+      "items": [
+        {
+          "id": "work",
+          "bullets": [
+            "Built React forms for equipment checkout and returns, then tested keyboard navigation with two librarians.",
+            "Added inline validation errors and preserved form inputs when a submission failed.",
+            "Implemented the library pilot’s reservation API with Python and PostgreSQL."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Projects",
+      "items": [
+        {
+          "id": "campus",
+          "bullets": [
+            "Built keyboard navigation for event signup and returned focus to the selected event when the dialog closed.",
+            "Tested the signup flow with VoiceOver."
+          ]
+        },
+        {
+          "id": "map",
+          "bullets": [
+            "Built a searchable mobile directory so students could find rooms without using a floor map.",
+            "Stored search filters in the URL for sharing, and fixed clipped room labels at narrow widths and 200% zoom."
+          ]
+        },
+        {
+          "id": "bus",
+          "bullets": [
+            "Imported transit schedules into SQLite to support route and service day lookups."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Technical skills",
+      "items": [
+        {
+          "id": "skills",
+          "bullets": [
+            "TypeScript, React, VoiceOver, Git, Python, PostgreSQL and SQLite."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Community",
+      "items": [
+        {
+          "id": "mentor",
+          "bullets": [
+            "Run weekly debugging sessions where first-year students pair up to diagnose failing tests and explain their fixes."
+          ]
+        }
+      ]
+    }
+  ]
+}

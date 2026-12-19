@@ -1,0 +1,52 @@
+\documentclass[12pt,letterpaper]{article}
+\usepackage[margin=0.72in]{geometry}
+\usepackage{enumitem}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlist[itemize]{leftmargin=1.25em,itemsep=3pt,topsep=3pt,parsep=0pt}
+\raggedright
+\newcommand{\heading}[1]{\par\addvspace{14pt}{\large\bfseries #1}\par\nobreak\vspace{2pt}\hrule\nobreak\vspace{5pt}}
+\newcommand{\entry}[2]{\par\addvspace{5pt}\textbf{#1}\hfill #2\par}
+\begin{document}
+\begin{center}
+{\huge\bfseries Maya Chen}\\[5pt]
+Toronto, ON | maya@example.org | example.org/maya
+\end{center}
+\heading{Education}
+\entry{BSc in Computer Science, North Lake University}{Expected May 2027}
+\begin{itemize}
+\item Coursework in Databases, Operating Systems and Human-Computer Interaction.
+\end{itemize}
+\heading{Experience}
+\entry{Software Developer Intern, Lake Street Library}{May – August 2026}
+\begin{itemize}
+\item Built a Python reservation API backed by PostgreSQL for a library equipment loan pilot.
+\item Tested renewals, duplicate reservations and expired holds to check how the API handled conflicting requests.
+\item Wrote a nightly reconciliation script to compare equipment checkouts against barcode scans.
+\end{itemize}
+\heading{Projects}
+\entry{Campus Calendar · TypeScript, React, PostgreSQL}{2026}
+\begin{itemize}
+\item Implemented a PostgreSQL transaction that locks the event row before offering an open seat to the next student on the waitlist.
+\item Tested two simultaneous cancellations to check the waitlist logic under concurrent updates.
+\end{itemize}
+\entry{Last Bus · Python, SQLite}{2025}
+\begin{itemize}
+\item Imported transit schedules into SQLite and indexed trips by route and service day.
+\item Wrote regression tests for arrivals after midnight and holidays with no scheduled service.
+\end{itemize}
+\entry{Room Finder · React, TypeScript}{2025}
+\begin{itemize}
+\item Built a searchable React directory with shareable URL filters for students looking up rooms.
+\end{itemize}
+\heading{Technical skills}
+\entry{Languages and tools}{}
+\begin{itemize}
+\item Python, PostgreSQL, SQLite, TypeScript, React and Git.
+\end{itemize}
+\heading{Community}
+\entry{Volunteer Mentor, Campus Coding Club}{September 2025 – Present}
+\begin{itemize}
+\item Run weekly debugging sessions where first-year students pair up to diagnose failing tests and explain their fixes.
+\end{itemize}
+\end{document}
