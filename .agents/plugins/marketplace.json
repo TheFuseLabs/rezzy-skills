@@ -1,0 +1,12 @@
+{
+  "name": "thefuselabs",
+  "interface": { "displayName": "TheFuseLabs" },
+  "plugins": [
+    {
+      "name": "rezzy",
+      "source": { "source": "local", "path": "./" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Productivity"
+    }
+  ]
+}

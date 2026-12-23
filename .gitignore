@@ -5,7 +5,8 @@
 __pycache__/
 .DS_Store
 node_modules/
-.agents/
+.agents/*
+!.agents/plugins/
 .claude/
 skills-lock.json
 private/

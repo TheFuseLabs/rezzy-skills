@@ -1,0 +1,12 @@
+{
+  "name": "thefuselabs",
+  "metadata": { "description": "Engineering career tools from TheFuseLabs" },
+  "owner": { "name": "TheFuseLabs" },
+  "plugins": [
+    {
+      "name": "rezzy",
+      "source": "./",
+      "description": "Engineering résumés and cover letters with editable LaTeX and PDFs."
+    }
+  ]
+}

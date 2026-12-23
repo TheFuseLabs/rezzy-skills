@@ -1,0 +1,10 @@
+{
+  "name": "rezzy",
+  "displayName": "Rezzy",
+  "version": "0.1.0",
+  "description": "Write, tailor and review engineering résumés and cover letters.",
+  "author": { "name": "TheFuseLabs" },
+  "license": "MIT",
+  "agents": "./agents/",
+  "skills": "./skills/"
+}
