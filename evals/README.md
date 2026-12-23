@@ -1,6 +1,6 @@
 # Evaluating Rezzy
 
-Run `pnpm build` then `pnpm test`. The tests generate fictional inputs in temporary directories, load standalone skill copies, compile both templates, check extraction, enforce page targets and exercise failure and revision handling. Use `node skills/rezzy/scripts/build.mjs --setup` first if Tectonic is absent.
+Run `pnpm build` then `pnpm test`. The tests verify deterministic builds and stale-output pruning, run isolated `skills` CLI installs for all three skills (checking referenced files and standalone runtime execution), generate fictional inputs in temporary directories, compile both templates, check extraction, enforce page targets and exercise failure and revision handling. Use `node skills/rezzy/scripts/build.mjs --setup` first if Tectonic is absent.
 
 ## Agent trials
 

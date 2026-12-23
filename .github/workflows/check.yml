@@ -21,7 +21,14 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - name: Check distributed skills match sources
-        run: git diff --exit-code -- skills
+        shell: bash
+        run: |
+          git diff --exit-code -- skills
+          status=$(git status --porcelain -- skills)
+          if [ -n "$status" ]; then
+            echo "$status"
+            exit 1
+          fi
       - name: Bootstrap pinned Tectonic
         run: node skills/rezzy/scripts/build.mjs --setup
       - run: pnpm test
