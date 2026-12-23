@@ -1,16 +1,19 @@
+import { createHash } from "node:crypto";
 import { expect, test, afterEach } from "vitest";
 import {
   existsSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
   cpSync,
 } from "node:fs";
 import { execFileSync } from "node:child_process";
-import { join, resolve } from "node:path";
+import { join, posix, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { parse } from "yaml";
 import { application, workspace } from "../src/workspace.ts";
@@ -56,6 +59,86 @@ test("each skill is independently readable and references only installed files",
     const { plugins } = JSON.parse(read(file));
     expect(plugins.map((p: { name: string }) => p.name)).toEqual(["rezzy"]);
   }
+});
+
+function snapshotTree(root: string, prefix = ""): Record<string, string> {
+  const out: Record<string, string> = {};
+  const entries = readdirSync(root, { withFileTypes: true }).sort((a, b) =>
+    a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
+  );
+  for (const entry of entries) {
+    const full = join(root, entry.name);
+    const rel = prefix ? posix.join(prefix, entry.name) : entry.name;
+    const stats = lstatSync(full);
+    expect(stats.isSymbolicLink(), `unexpected symlink: ${rel}`).toBe(false);
+    if (stats.isDirectory()) {
+      Object.assign(out, snapshotTree(full, rel));
+    } else if (stats.isFile()) {
+      out[rel] = createHash("sha256").update(readFileSync(full)).digest("hex");
+    }
+  }
+  return out;
+}
+
+test("build is deterministic, avoids symlinks and prunes stale outputs", () => {
+  const root = scratch();
+  for (const entry of ["agents", "shared", "skills", "src", "tsconfig.json"])
+    cpSync(entry, join(root, entry), { recursive: true });
+
+  const runBuild = () =>
+    execFileSync(
+      process.execPath,
+      [resolve("tools/build.mjs"), "--root", root],
+      {
+        encoding: "utf8",
+        stdio: "pipe",
+      },
+    );
+
+  writeFileSync(join(root, "skills/rezzy/references/stale.md"), "stale");
+  mkdirSync(join(root, "skills/rezzy/scripts/stale-dir"), { recursive: true });
+  writeFileSync(join(root, "skills/rezzy/scripts/stale-dir/stale.mjs"), "x");
+  writeFileSync(join(root, "skills/rezzy-cover-letter/assets/stale.tex"), "x");
+  writeFileSync(join(root, "skills/rezzy-review/references/stale.md"), "x");
+  mkdirSync(join(root, "skills/rezzy-review/scripts"), { recursive: true });
+  writeFileSync(join(root, "skills/rezzy-review/scripts/stale.mjs"), "x");
+  writeFileSync(
+    join(root, "skills/rezzy-cover-letter/references/workspace.md"),
+    "corrupted",
+  );
+  try {
+    symlinkSync(
+      join(root, "shared/references/workspace.md"),
+      join(root, "skills/rezzy/references/external-link.md"),
+    );
+  } catch (err) {
+    if (
+      process.platform !== "win32" ||
+      (err as NodeJS.ErrnoException).code !== "EPERM"
+    )
+      throw err;
+  }
+
+  runBuild();
+  const first = snapshotTree(join(root, "skills"));
+  expect(first).toEqual(snapshotTree(resolve("skills")));
+  expect(existsSync(join(root, "skills/rezzy/scripts/stale-dir"))).toBe(false);
+  expect(existsSync(join(root, "skills/rezzy-review/scripts"))).toBe(false);
+
+  // Add then remove a shared file to confirm deleted shared inputs are pruned.
+  const tempShared = join(root, "shared/references/temporary.md");
+  writeFileSync(tempShared, "# Temporary\n");
+  runBuild();
+  expect(existsSync(join(root, "skills/rezzy/references/temporary.md"))).toBe(
+    true,
+  );
+  expect(
+    existsSync(join(root, "skills/rezzy-cover-letter/references/temporary.md")),
+  ).toBe(true);
+  rmSync(tempShared);
+  runBuild();
+  const second = snapshotTree(join(root, "skills"));
+  expect(second).toEqual(first);
 });
 
 test("workspace stays private and allocates distinct openings", () => {

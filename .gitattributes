@@ -1,4 +1,14 @@
 skills/*/scripts/build.mjs linguist-generated=true -diff
 skills/*/scripts/pdf.worker.mjs linguist-vendored=true -diff
-skills/*/scripts/*.sh text eol=lf
+skills/*/scripts/THIRD-PARTY.txt linguist-generated=true -diff
+skills/*/scripts/node.sh text eol=lf linguist-generated=true
+skills/*/scripts/node.ps1 linguist-generated=true
+skills/*/assets/cover-letter.tex linguist-generated=true
+skills/*/references/letter.md linguist-generated=true
+skills/*/references/orchestration.md linguist-generated=true
+skills/*/references/rendering.md linguist-generated=true
+skills/*/references/review.md linguist-generated=true
+skills/*/references/specialists.md linguist-generated=true
+skills/*/references/workspace.md linguist-generated=true
+shared/scripts/*.sh text eol=lf
 *.md text eol=lf
