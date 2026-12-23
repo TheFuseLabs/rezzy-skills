@@ -51,6 +51,7 @@ test("each skill is independently readable and references only installed files",
   for (const file of [
     ".agents/plugins/marketplace.json",
     ".claude-plugin/marketplace.json",
+    ".cursor-plugin/marketplace.json",
   ]) {
     const { plugins } = JSON.parse(read(file));
     expect(plugins.map((p: { name: string }) => p.name)).toEqual(["rezzy"]);
