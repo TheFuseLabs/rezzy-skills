@@ -13,7 +13,7 @@ import {
   cpSync,
 } from "node:fs";
 import { execFileSync } from "node:child_process";
-import { join, posix, resolve } from "node:path";
+import { dirname, join, posix, relative, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { parse } from "yaml";
 import { application, workspace } from "../src/workspace.ts";
@@ -287,4 +287,141 @@ test("installed full and standalone skills compile without a local node_modules"
     "001",
     "002",
   ]);
+}, 300000);
+
+const SKILLS_CLI_PACKAGE = "skills@1.10.1";
+
+function runSkillsCli(args: string[], cwd: string) {
+  const env = {
+    ...process.env,
+    DISABLE_TELEMETRY: "1",
+    DO_NOT_TRACK: "1",
+    npm_config_yes: "true",
+  };
+  try {
+    return execFileSync("skills", args, {
+      cwd,
+      env,
+      encoding: "utf8",
+      timeout: 120000,
+      stdio: "pipe",
+    });
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
+  }
+  const [command, prefix] =
+    process.platform === "win32"
+      ? ["cmd.exe", ["/d", "/s", "/c", "npx", "--yes", SKILLS_CLI_PACKAGE]]
+      : ["npx", ["--yes", SKILLS_CLI_PACKAGE]];
+  return execFileSync(command, [...prefix, ...args], {
+    cwd,
+    env,
+    encoding: "utf8",
+    timeout: 120000,
+    stdio: "pipe",
+  });
+}
+
+function assertLocalLinksExist(skillRoot: string, files: string[]) {
+  const normalizedRoot = resolve(skillRoot);
+  for (const rel of files) {
+    if (!rel.endsWith(".md")) continue;
+    const filePath = join(normalizedRoot, rel);
+    for (const [, target] of read(filePath).matchAll(/\]\(([^)]+)\)/g)) {
+      if (/^[a-z]+:/i.test(target) || target.startsWith("#")) continue;
+      const clean = target.split("#")[0];
+      const resolved = resolve(dirname(filePath), clean);
+      const relToRoot = relative(normalizedRoot, resolved);
+      expect(
+        relToRoot.startsWith("..") || relToRoot === "",
+        `link escapes skill root in ${rel}: ${target}`,
+      ).toBe(false);
+      expect(
+        existsSync(resolved) && !lstatSync(resolved).isSymbolicLink(),
+        `missing or symlinked reference in ${rel}: ${target}`,
+      ).toBe(true);
+    }
+  }
+}
+
+test("skills CLI installs each skill in isolation with referenced files and standalone runtime", () => {
+  const repoRoot = resolve(".");
+  const probeDir = scratch();
+  const listed = runSkillsCli(["add", repoRoot, "--list"], probeDir);
+  for (const name of skills) expect(listed).toContain(name);
+
+  for (const name of skills) {
+    const project = scratch();
+    runSkillsCli(
+      [
+        "add",
+        repoRoot,
+        "--skill",
+        name,
+        "--agent",
+        "claude-code",
+        "--copy",
+        "-y",
+        "--bypass-audit",
+      ],
+      project,
+    );
+
+    const installed = join(project, ".claude/skills", name);
+    expect(existsSync(join(installed, "SKILL.md"))).toBe(true);
+    const installedTree = snapshotTree(installed);
+    expect(installedTree).toEqual(snapshotTree(resolve("skills", name)));
+    assertLocalLinksExist(installed, Object.keys(installedTree));
+
+    if (name === "rezzy" || name === "rezzy-cover-letter") {
+      const helper = join(installed, "scripts/build.mjs");
+      const home = scratch();
+      const ws = execFileSync(process.execPath, [helper, "--workspace"], {
+        cwd: project,
+        env: { ...process.env, HOME: home, USERPROFILE: home },
+        encoding: "utf8",
+        timeout: 30000,
+        stdio: "pipe",
+      }).trim();
+      expect(ws).toBe(join(home, "rezzy"));
+
+      const kinds =
+        name === "rezzy"
+          ? (["resume", "cover-letter"] as const)
+          : (["cover-letter"] as const);
+      for (const kind of kinds) {
+        const source = join(project, `${kind}-scratch.tex`);
+        const out = join(project, `out-${kind}`);
+        const tex = fixture(installed, kind);
+        writeFileSync(source, tex);
+        const args = [
+          helper,
+          "--kind",
+          kind,
+          "--source",
+          source,
+          "--out",
+          out,
+          "--expect",
+          "Erin Patel",
+          "--expect",
+          "erin@example.org",
+        ];
+        if (kind === "resume")
+          args.push("--expect", "R&D Lab", "--expect", "Expected May 2027");
+        execFileSync(process.execPath, args, {
+          cwd: project,
+          encoding: "utf8",
+          timeout: 180000,
+          stdio: "pipe",
+        });
+        expect(
+          readFileSync(join(out, `${kind}.pdf`))
+            .subarray(0, 4)
+            .toString(),
+        ).toBe("%PDF");
+        expect(read(join(out, `${kind}.tex`))).toBe(tex);
+      }
+    }
+  }
 }, 300000);
