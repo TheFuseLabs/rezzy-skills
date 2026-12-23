@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="840" height="368" viewBox="0 0 840 368">
+  <title>Rezzy — a fictional résumé edit</title>
+  <defs>
+    <linearGradient id="fade">
+      <stop stop-color="white"/>
+      <stop offset="1" stop-color="white" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="edge">
+      <rect width="172" height="368" fill="url(#fade)"/>
+    </mask>
+    <g id="bars" mask="url(#edge)" stroke-width="8" shape-rendering="crispEdges">
+      <path stroke="#083d2f" d="M4 0v368 M20 16v312 M28 0v368 M44 40v312 M60 104v208 M76 56v216 M84 120v216 M108 96v144 M132 120v160 M156 152v88"/>
+      <path stroke="#0f6b52" d="M12 72v224 M20 128v104 M36 24v248 M52 96v232 M68 136v112 M92 80v144 M100 152v120 M116 112v88 M140 144v96 M164 176v40"/>
+      <path stroke="#1db38a" d="M4 56v112 M12 208v64 M20 24v88 M20 256v80 M28 96v144 M36 288v64 M44 128v96 M52 64v104 M60 192v64 M76 120v96 M84 232v48 M100 120v64 M116 216v32 M124 144v56 M148 160v56"/>
+      <path stroke="#3fd1a6" d="M4 248v64 M12 112v88 M28 264v32 M36 64v72 M52 208v64 M68 96v56 M92 168v48 M108 208v40 M132 176v32"/>
+      <path stroke="#9df3d8" d="M4 176v48 M20 136v32 M36 208v48 M60 152v40 M84 112v40 M116 176v24"/>
+      <path stroke="white" d="M12 64v24 M28 184v24 M44 280v24 M76 216v16"/>
+    </g>
+  </defs>
+  <rect width="840" height="368" fill="black"/>
+  <use xlink:href="#bars"/>
+  <use xlink:href="#bars" transform="translate(840 368) rotate(180)"/>
+  <g text-anchor="middle" font-family="Arial, Helvetica, sans-serif">
+    <path transform="translate(6)" fill="#3fd1a6" d="M316 40h12v18h18v12h-18v18h-12V70h-18V58h18z"/>
+    <path transform="translate(6)" fill="white" d="M298 40h12v12h-12zM334 76h12v12h-12z"/>
+    <text x="450" y="84" fill="white" font-size="60" font-weight="bold" letter-spacing="-3">Rezzy</text>
+    <text x="420" y="154" fill="#ceced5" font-size="35">Improved search performance.</text>
+    <path d="M420 181v32m-12-12 12 12 12-12" fill="none" stroke="#3fd1a6" stroke-width="4"/>
+    <text x="420" y="268" fill="white" font-size="40" letter-spacing="-1">
+      Cut search latency from
+      <tspan x="420" dy="46" fill="#9df3d8">400 ms to 120 ms<tspan fill="white"> with Redis.</tspan></tspan>
+    </text>
+  </g>
+</svg>
