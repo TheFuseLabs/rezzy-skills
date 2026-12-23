@@ -1,47 +1,59 @@
 # Rezzy
 
-Build an engineering résumé you can explain in an interview. Bring a job posting and the work you actually did. Rezzy helps your agent choose what deserves a line, show you what changed and produce a checked one-page PDF.
+Write and review engineering résumés and cover letters with your AI agent. Rezzy helps you choose the work most relevant to a posting, explain your contribution and produce an editable LaTeX file and a checked PDF for each document.
 
 ## Install
 
-Use a shell with Node.js and access to this repository. While the repository is private, authenticate with GitHub first.
+Choose one installation method. Access to this GitHub repository is required while it is private.
+
+**Individual skills** — Run the following with Node.js and choose your agent and install location.
 
 ```sh
 npx skills add TheFuseLabs/rezzy-skills --skill rezzy
 ```
 
-Choose your agent and install location. Start a fresh session in a private folder with your résumé and the posting. Try this request.
-
-> Use Rezzy to tailor my résumé for this backend internship. Ask me about anything you need to verify. Show me which project you would lead with, then give me the one-page PDF and editable source.
-
-| Skill | When to use it |
+| Skill | What to ask for |
 | --- | --- |
-| [rezzy](skills/rezzy/SKILL.md) | Tailoring, targeted edits, an editable draft and a one-page LaTeX PDF |
-| [rezzy-review](skills/rezzy-review/SKILL.md) | An independent critique with up to three prioritized fixes |
-| [rezzy-cover-letter](skills/rezzy-cover-letter/SKILL.md) | A role-specific letter in editable text |
+| [rezzy](skills/rezzy/SKILL.md) | A full application, a first résumé from projects, or an edit to one bullet |
+| [rezzy-cover-letter](skills/rezzy-cover-letter/SKILL.md) | A standalone letter, even without a résumé build |
+| [rezzy-review](skills/rezzy-review/SKILL.md) | Up to three fixes ranked across a résumé, letter or both |
 
-Replace the skill name in the command to install either companion, or omit the flag to choose from all three. Each folder is self-contained and can also be copied into a compatible agent's skills directory.
+Replace `rezzy` with a companion name to install it alone. Each folder under `skills/` also works as an independent copy. For all three skills together, use a plugin.
 
-## Get a PDF
+**Claude Code** — Run these commands inside Claude Code.
 
-Text drafting works without a renderer. For PDF output your agent needs permission to run local commands, [uv](https://docs.astral.sh/uv/getting-started/installation/) and [Tectonic](https://tectonic-typesetting.github.io/). On macOS with Homebrew, run `brew install uv tectonic` if both are missing. Initial use downloads Python dependencies, TeX packages and fonts.
-
-From a clone, try a sample without calling a model.
-
-```sh
-uv run skills/rezzy/scripts/render.py examples/profile.json examples/backend.json private/first-run
+```text
+/plugin marketplace add TheFuseLabs/rezzy-skills
+/plugin install rezzy@thefuselabs
 ```
 
-Open `private/first-run/resume.pdf`. Edit a copy of the draft and choose a fresh output directory to preserve the original. [See the file format](skills/rezzy/references/rendering.md).
+**Codex** — Add the repository as a marketplace and install the plugin.
 
-The renderer takes name, contact, entry headings and dates from the profile, escapes plain text and compiles locally. It rejects multiple pages, reported overflow, missing glyph warnings and unreadable contact text. A human still needs to check factual accuracy and appearance. This template targets English-language, US Letter résumés. It does not predict ATS rankings.
+```sh
+codex plugin marketplace add TheFuseLabs/rezzy-skills
+codex plugin add rezzy@thefuselabs
+```
 
-## What stays yours
+**Cursor** — For a private local install, clone the repository into a fresh `~/.cursor/plugins/local/rezzy` directory and reload Cursor. The plugin includes the skills and four specialist roles. Use a clean checkout without personal files or developer dependencies.
 
-No Rezzy account, credits or hosted API are required. Your chosen agent may send material to its provider and incur charges. Keep personal files outside public repositories. Review every draft before sending it. The skills never need your production credentials.
+## First application
 
-## Why we built it
+Start a fresh session with your résumé or project notes and the posting. Try “Use Rezzy to tailor my résumé and write a cover letter for this role. Explain which project you chose to lead with.”
 
-We started Rezzy in 2025 for engineering students trying to explain their work. [More than 2,500 people signed up for the hosted product](https://www.linkedin.com/posts/aryank1511_i-built-an-ai-powered-app-and-scaled-it-to-activity-7507802563648471040-pcrg). This repository adapts its editing approach to agents and includes a new standalone renderer. The hosted app, accounts, billing and user data are separate.
+Complete documents default to a one-page PDF and editable, standalone LaTeX. Rezzy uses its own layouts. You can edit the source directly or take it to Overleaf. Ask for text only to skip compilation. For focused edits, ask explicitly to rebuild the PDF if you want an updated copy.
 
-[How the workflow changed](docs/design.md) · [Evaluation cases](evals/README.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
+The writing skills include the JavaScript helpers and PDF.js. No npm install is needed inside a skill. PDF generation requires permission to run commands in the agent's environment. Rezzy uses Node.js 24+ and Tectonic. It can offer a private Node install and fetch a verified Tectonic build on macOS or Linux (arm64/x64) and Windows (x64). First compilation may download TeX resources. If setup is blocked you still get editable source, and possibly a clearly labeled preview. See [rendering and recovery](skills/rezzy/references/rendering.md).
+
+## Your files and privacy
+
+Writing skills automatically maintain career notes in `~/rezzy/profile/`. Say “don't save career memory” for a one-off request. Review is read-only by default. An application for a friend stays separate from your career memory.
+
+Each opening gets its own folder under `~/rezzy/applications/`. Look for `resume.tex`, `resume.pdf`, `cover-letter.tex` and `cover-letter.pdf`. Successful builds save independent pairs under `history/`. To change the workspace, put `workspace = "~/Documents/rezzy"` in `~/.rezzy/config.toml`. This affects future lookups and does not move existing files. Edit or delete your profile notes directly. Removing a profile leaves previously saved applications and their history intact. Remove those separately if desired.
+
+No Rezzy account, backend or API key is required. Files live where the agent runs, which may be remote. Your chosen model provider may process supplied content and charge for usage. Public employer research uses official sources when allowed. Rezzy does not submit applications. Confirm the facts and inspect the page before sending it.
+
+## Project
+
+We started Rezzy in 2025 for engineering students explaining their work. [More than 2,500 people signed up for the hosted product](https://www.linkedin.com/posts/aryank1511_i-built-an-ai-powered-app-and-scaled-it-to-activity-7507802563648471040-pcrg). These skills bring that workflow to your agent. Hosted accounts and data remain separate.
+
+[Design](docs/design.md) · [Evaluations](evals/README.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
