@@ -1,0 +1,4 @@
+skills/*/scripts/build.mjs linguist-generated=true -diff
+skills/*/scripts/pdf.worker.mjs linguist-vendored=true -diff
+skills/*/scripts/*.sh text eol=lf
+*.md text eol=lf

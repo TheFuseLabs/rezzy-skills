@@ -1,0 +1,4 @@
+interface:
+  display_name: "Rezzy Cover Letter"
+  short_description: "Write a tailored engineering cover letter"
+  default_prompt: "Use $rezzy-cover-letter to draft a letter for this opening using my experience."
