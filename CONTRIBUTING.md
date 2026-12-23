@@ -1,13 +1,9 @@
 # Contributing
 
-Start with a case where the output went wrong. Give the smallest fictional source, what the agent did and what a better response would do. Never attach real résumés, chat logs or credentials. Report sensitive issues privately to the maintainers.
+Start with the smallest fictional case that demonstrates the issue, the observed result and the expected behavior. Never include real résumés, credentials or private transcripts.
 
-Keep each skill installable by itself. Put editorial rules in instructions and deterministic checks in code. For rendering changes, run the following with uv and Tectonic installed.
+Use Node 24+ and pnpm. Run `pnpm install --frozen-lockfile`, `pnpm build`, `node skills/rezzy/scripts/build.mjs --setup` and `pnpm test`. The setup step may download Tectonic. TeX resources are fetched on first use.
 
-```sh
-uv run evals/test_render.py -v
-```
+Edit common guidance, runtime installers and the letter template under `shared/`. Edit specialist roles under `agents/` and TypeScript under `src/`. The résumé template and résumé-only editing guidance live in `skills/rezzy/`. Run the build and commit the regenerated files so each skill works when copied alone. Do not edit generated bundles directly.
 
-If layout changes intentionally, regenerate both examples into new folders, compare the pages visually and update their source, PDF and preview together. For editorial changes, include one comparison from the [evaluation guide](evals/README.md) with the model and limitations disclosed.
-
-Contributions are under the [MIT license](LICENSE).
+For editorial changes, run the relevant [paired evaluations](evals/README.md) and report the model and limitations. For layout changes inspect both source and compiled pages. Check all three skills in isolation and keep local development skills out of distributions. Contributions use the [MIT license](LICENSE).

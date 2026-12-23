@@ -4,19 +4,24 @@ permissions:
   contents: read
 jobs:
   render:
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Install the renderer
-        run: |
-          curl -fsSL https://github.com/tectonic-typesetting/tectonic/releases/download/tectonic%400.17.0/tectonic-0.17.0-x86_64-unknown-linux-musl.tar.gz -o "$RUNNER_TEMP/tex.tar.gz"
-          echo "8533d07f9ccbd7a65824b9e0459041bca34af1eb33daba48f59215593753a3b7  $RUNNER_TEMP/tex.tar.gz" | sha256sum --check
-          tar -xzf "$RUNNER_TEMP/tex.tar.gz" -C "$RUNNER_TEMP" tectonic
-          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
-          python3 -m venv "$RUNNER_TEMP/env"
-          "$RUNNER_TEMP/env/bin/pip" install pypdf==7.4.1
-      - name: Render and verify examples
-        run: "$RUNNER_TEMP/env/bin/python evals/test_render.py -v"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Check distributed skills match sources
+        run: git diff --exit-code -- skills
+      - name: Bootstrap pinned Tectonic
+        run: node skills/rezzy/scripts/build.mjs --setup
+      - run: pnpm test
