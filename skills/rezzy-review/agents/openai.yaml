@@ -1,0 +1,4 @@
+interface:
+  display_name: "Rezzy Review"
+  short_description: "Review a résumé, cover letter or complete application"
+  default_prompt: "Use $rezzy-review to identify the most important fixes for this application."

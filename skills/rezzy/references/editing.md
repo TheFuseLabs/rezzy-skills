@@ -1,29 +1,24 @@
-# Decisions that change a résumé
+# Résumé strategy
 
-## Choose the evidence
+Choose a strategy before writing bullets. Count work entries separately from projects. Internships, co-ops or under two years of professional experience usually indicate early career. Look for clear ownership at two to six years and leadership or system-level impact for senior roles.
 
-Read the posting for things the person will *do*. “Maintain reliable bookings” can be met by a waitlist locking decision, a test for simultaneous cancellations or a concrete incident. A skills list alone tells the reviewer little about that responsibility. Treat optional tools as tie-breakers. Keep missing requirements out of the applicant's skills.
+## Choose entries and allocate space
 
-For students with zero or one work entry, look for projects, lab work, volunteer responsibilities and hackathons before compressing. Lead with education if enrollment or graduation determines eligibility. Keep an expected degree visibly expected. Include only specific relevant courses the applicant actually took. Never promote a class project into a job.
+- Under two work entries, retain all supported jobs and projects where feasible. Reframe transferable work. Look for labs, fieldwork, hackathons and volunteering. Aim for four or five evidenced points per job and three to five per project when facts support them. Cut duplicated extras before reducing work bullets, then projects. Leave whitespace rather than inventing detail.
+- Otherwise select by relevance and evidence. Aim for three to five points per job and two to three per project. Omit projects when work provides stronger, sufficient proof. Never turn a class project into employment.
+- Identify each selected entry, confirmed fields, intended bullet count, the decisions to emphasize and omissions. Record the rationale for the strongest example in the handoff to the writer. Defer wording to the writer.
 
-For stronger work histories, lead with relevant experience, keep the newest role first, and allocate more lines to the strongest match. Promote a project by changing its position within projects. Do not change its dates. Skip a summary unless it explains a transition the rest of the page cannot.
+## Order and fixed fields
 
-## Write the line
+1. Professional Summary only when substantial cuts obscure relevant scope, typically with eight or more years of experience. Use two or three short, evidence-backed sentences.
+2. Choose Education before Experience for thin early careers, mainly internships, short work histories or recent graduates with stronger credentials. Substantive relevant work can lead. Sort jobs newest first. Put Projects immediately after Experience whenever both are present, ahead of any trailing Education. Without work, put Education before Projects.
+3. Education newest first. Keep degree status, institution, honors and dates. Mark enrollment as Present where appropriate and retain explicit expected graduation. Ask about stale expected dates. Use full month and year when known. Include supplied GPA of at least 3.0 on a four-point scale and two to four relevant supplied courses where useful.
+4. Relevant Skills follows evidence sections. Group verified skills in role-specific categories. Extra Curriculars and Achievements comes last and only for distinct, supported activities. Include education, experience and skills whenever available. Omit empty sections.
 
-Use action, object, technical choice and a supported result, stopping when evidence runs out. Scope can be informative without a metric. Avoid strengthening “contributed” into “led.” For active jobs, distinguish ongoing responsibilities from completed launches.
+## Writer handoff
 
-Original: “Helped build a campus events platform.”
+Use the approved header, contact details and existing links. Never take a referee's email. Use the applicant's exact role and employer. Keep one tense within each role, present for ongoing duties and past for previous work. Lead with the most relevant point within each entry.
 
-Ask: “Which part would you be comfortable explaining at a whiteboard?”
+Write action, specific object, technical choice and supported result. Stop where the evidence ends. Use the job's terms only when equivalent. Prefer “Locked the event row before offering a cancelled seat to the next student” over “Helped build the booking system.” Never invent usage figures or strengthen “contributed” into “led.” Avoid repeated tools, vague impact and dangling fragments. End bullets with punctuation.
 
-Confirmed answer: “I locked the event row before assigning a cancelled seat. I also made the signup dialog keyboard accessible.”
-
-- Backend: “Locked the event row in the waitlist transaction before assigning a cancelled seat.”
-- Frontend: “Implemented keyboard navigation for the event signup dialog.”
-- Unsupported: “Eliminated double bookings for 10,000 students.”
-
-A factual statement about the employer never becomes an applicant accomplishment. When researching a company at the user's request, keep a source link for each relevant detail.
-
-## Spend the final line
-
-If the draft spills, remove repeated tools and generic claims first. Then compress a weaker example. Cut the lowest-value bullet before sacrificing the mechanism that makes the best one credible. Preserve headers, dates and readable font sizes. Recheck after each meaningful change. If the page is sparse, recover omitted implementation detail from notes or ask about tests and failure cases. Leave space when the source runs out.
+If revising after a review, address the highest-impact issue first and preserve unaffected passages. On overflow remove repeated claims and generic tools, then compress the weakest example. Preserve the mechanism that makes the best example credible.
