@@ -2,12 +2,6 @@
 
 Build an engineering résumé you can explain in an interview. Bring a job posting and the work you actually did. Rezzy helps your agent choose what deserves a line, show you what changed and produce a checked one-page PDF.
 
-[![One engineer, two jobs. Preview of the role switcher.](docs/demo.png)](index.html)
-
-**See the difference** · [Backend PDF](examples/backend/resume.pdf) · [Frontend PDF](examples/frontend/resume.pdf) · [Original facts](examples/profile.json) · [Job descriptions](examples/jobs.md)
-
-Open [index.html](index.html) locally after cloning to switch between roles. Both drafts are authored examples for the same fictional applicant. The renderer generated the PDFs. No uploads or server needed for the demo.
-
 ## Install
 
 Use a shell with Node.js and access to this repository. While the repository is private, authenticate with GitHub first.

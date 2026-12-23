@@ -8,6 +8,6 @@ Keep each skill installable by itself. Put editorial rules in instructions and d
 uv run evals/test_render.py -v
 ```
 
-If layout changes intentionally, regenerate both examples into new folders, compare the pages visually and update their source, PDF and preview together. Open index.html on desktop and mobile. For editorial changes, include one comparison from the [evaluation guide](evals/README.md) with the model and limitations disclosed.
+If layout changes intentionally, regenerate both examples into new folders, compare the pages visually and update their source, PDF and preview together. For editorial changes, include one comparison from the [evaluation guide](evals/README.md) with the model and limitations disclosed.
 
 Contributions are under the [MIT license](LICENSE).
