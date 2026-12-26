@@ -91,6 +91,18 @@ You'll need Git, [Node.js](https://nodejs.org/) 24 or later and
    pnpm test
    ```
 
+## What CI checks
+
+Open feature PRs against `dev`. Each update cancels older checks for that PR.
+CI checks local Markdown file links on every PR. Documentation and marketing
+changes stop there. Skill guidance changes also check the build and references.
+Template changes add PDF rendering. Document and PDF runtime changes run the
+full Linux suite. Platform-sensitive and unclassified changes run the full
+suite on Linux, macOS and Windows.
+
+PRs to `main` always run all three platforms. A release from `dev` also gets
+a dry run. The merged release runs all three platforms again before publication.
+
 ## Where to make changes
 
 | What you're changing                                           | Where to edit   |
