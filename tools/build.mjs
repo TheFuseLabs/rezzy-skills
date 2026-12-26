@@ -19,48 +19,23 @@ export const SKILLS = {
     owned: new Set([
       "SKILL.md",
       "agents/openai.yaml",
+      "assets/cover-letter.tex",
       "assets/resume.tex",
       "references/editing.md",
+      "references/letter.md",
+      "references/orchestration.md",
+      "references/rendering.md",
+      "references/review.md",
+      "references/workspace.md",
+      "scripts/node.ps1",
+      "scripts/node.sh",
     ]),
-    shared: "all",
     runtime: true,
     specialists: true,
-  },
-  "rezzy-cover-letter": {
-    owned: new Set(["SKILL.md", "agents/openai.yaml"]),
-    shared: "all",
-    runtime: true,
-    specialists: true,
-  },
-  "rezzy-review": {
-    owned: new Set(["SKILL.md", "agents/openai.yaml"]),
-    shared: ["references/review.md", "references/workspace.md"],
-    runtime: false,
-    specialists: false,
   },
 };
 
 const ROLES = ["job-analyst", "company-analyst", "profile-analyst", "writer"];
-
-function collectRegularFiles(baseDir, prefix = "") {
-  const files = new Map();
-  const entries = readdirSync(baseDir, { withFileTypes: true }).sort((a, b) =>
-    a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
-  );
-  for (const entry of entries) {
-    const full = join(baseDir, entry.name);
-    const rel = prefix ? posix.join(prefix, entry.name) : entry.name;
-    const stats = lstatSync(full);
-    if (stats.isSymbolicLink())
-      throw Error("Refusing symlink in build input: " + full);
-    if (stats.isDirectory()) {
-      for (const [k, v] of collectRegularFiles(full, rel)) files.set(k, v);
-    } else if (stats.isFile()) {
-      files.set(rel, readFileSync(full));
-    }
-  }
-  return files;
-}
 
 function pruneStale(dir, expected, prefix = "") {
   if (!existsSync(dir)) return;
@@ -154,8 +129,6 @@ export async function buildSkills(root = process.cwd()) {
     ],
   ]);
 
-  const sharedFiles = collectRegularFiles(join(absRoot, "shared"));
-
   const prompts = ROLES.map((role) => {
     const name = "rezzy-" + role;
     const file = join(absRoot, "agents", name + ".md");
@@ -182,22 +155,17 @@ export async function buildSkills(root = process.cwd()) {
     }
 
     const generated = new Map();
-    const sharedList =
-      spec.shared === "all" ? [...sharedFiles.keys()] : spec.shared;
-    for (const rel of sharedList) {
-      const bytes = sharedFiles.get(rel);
-      if (!bytes) throw Error(`Missing shared input: shared/${rel}`);
-      if (spec.owned.has(rel))
-        throw Error(
-          `Generated file collides with owned source: ${name}/${rel}`,
-        );
-      generated.set(rel, bytes);
-    }
     if (spec.runtime) {
       for (const [rel, bytes] of runtimeFiles) generated.set(rel, bytes);
     }
     if (spec.specialists) {
       generated.set("references/specialists.md", specialists);
+    }
+    for (const rel of generated.keys()) {
+      if (spec.owned.has(rel))
+        throw Error(
+          `Generated file collides with owned source: ${name}/${rel}`,
+        );
     }
 
     const expected = new Set([...spec.owned, ...generated.keys()]);

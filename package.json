@@ -5,16 +5,22 @@
   "packageManager": "pnpm@12.28.0",
   "scripts": {
     "build": "tsc --noEmit && node tools/build.mjs",
-    "test": "vitest run"
+    "test": "vitest run",
+    "prepare": "husky"
   },
   "devDependencies": {
     "@thednp/dommatrix": "^3.1.7",
     "@types/node": "^24",
     "esbuild": "^0.27.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.1",
+    "oxfmt": "^0.84.0",
     "pdfjs-dist": "^5.4.0",
-    "prettier": "^3.8.0",
     "typescript": "^5.9.0",
     "vitest": "^4.0.0",
     "yaml": "^2.8.0"
+  },
+  "lint-staged": {
+    "*.{js,mjs,cjs,ts,tsx,jsx,json,jsonc,md,mdx,yml,yaml}": "oxfmt --write --no-error-on-unmatched-pattern"
   }
 }

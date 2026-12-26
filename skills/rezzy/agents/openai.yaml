@@ -1,4 +1,4 @@
 interface:
   display_name: "Rezzy"
-  short_description: "Write and tailor résumés for engineers"
+  short_description: "Write, tailor, and review engineering résumés and cover letters"
   default_prompt: "Use $rezzy to tailor my résumé to this job posting and explain which experience you would highlight first."
