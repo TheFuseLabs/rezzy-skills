@@ -17,7 +17,18 @@ test("dev checks cover the most demanding change in either order", () => {
     os: ["ubuntu-latest"],
   });
 });
-test("release, platform changes and unknown paths always get every OS", () => {
+test("only open release PRs use Linux alone before the merged release checks", () => {
+  expect(plan("main", [], true)).toEqual({
+    mode: "full",
+    os: ["ubuntu-latest"],
+  });
+  expect(plan("main", [], false).os).toEqual([
+    "ubuntu-latest",
+    "macos-latest",
+    "windows-latest",
+  ]);
+});
+test("other main PRs, platform changes and unknown paths always get every OS", () => {
   const full = {
     mode: "full",
     os: ["ubuntu-latest", "macos-latest", "windows-latest"],

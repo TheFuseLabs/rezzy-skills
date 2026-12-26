@@ -27,6 +27,10 @@ jobs:
       - name: Check local Markdown links and select tests
         id: select
         env:
+          RELEASE_PR: >-
+            ${{ github.event.pull_request.state == 'open' &&
+                github.event.pull_request.head.repo.full_name == github.repository &&
+                github.event.pull_request.head.ref == 'dev' }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: node tools/ci.ts | tee -a "$GITHUB_OUTPUT"
         shell: bash

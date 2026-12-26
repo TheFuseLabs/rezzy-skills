@@ -5,7 +5,8 @@ import { dirname, relative, resolve } from "node:path";
 const linux = ["ubuntu-latest"];
 const platforms = [...linux, "macos-latest", "windows-latest"];
 
-export function plan(base: string, files: string[]) {
+export function plan(base: string, files: string[], releasePR = false) {
+  if (base === "main" && releasePR) return { mode: "full", os: linux };
   if (base !== "dev" || !files.length) return { mode: "full", os: platforms };
   let mode = "docs";
   for (const file of files) {
@@ -56,6 +57,10 @@ if (import.meta.main) {
     GITHUB_BASE_REF === "dev" && BASE_SHA
       ? paths("diff", "--no-renames", "--name-only", "-z", BASE_SHA, "HEAD")
       : [];
-  const { mode, os } = plan(GITHUB_BASE_REF ?? "", files);
+  const { mode, os } = plan(
+    GITHUB_BASE_REF ?? "",
+    files,
+    process.env.RELEASE_PR === "true",
+  );
   console.log(`mode=${mode}\nos=${JSON.stringify(os)}`);
 }

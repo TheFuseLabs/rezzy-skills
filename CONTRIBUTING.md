@@ -100,8 +100,9 @@ Template changes add PDF rendering. Document and PDF runtime changes run the
 full Linux suite. Platform-sensitive and unclassified changes run the full
 suite on Linux, macOS and Windows.
 
-PRs to `main` always run all three platforms. A release from `dev` also gets
-a dry run. The merged release runs all three platforms again before publication.
+Release PRs from this repository’s `dev` branch to `main` run the full Linux
+suite and a release dry run. The merged commit must pass Linux, macOS and
+Windows before publication. Other PRs to `main` run all three platforms.
 
 ## Where to make changes
 
