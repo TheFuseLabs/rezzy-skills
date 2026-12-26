@@ -1,9 +1,12 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { delimiter, dirname, isAbsolute, join } from "node:path";
 import {
   existsSync,
+  lstatSync,
+  realpathSync,
+  statSync,
   mkdirSync,
   mkdtempSync,
   renameSync,
@@ -38,6 +41,23 @@ const windows = process.platform === "win32";
 const exe = windows ? "tectonic.exe" : "tectonic";
 const version = "0.17.0";
 
+// Resolve once before changing to a scratch directory. Never search the
+// current directory or project-local package executables for system tools.
+function findTool(name: "tectonic" | "tar") {
+  const cwd = realpathSync(".");
+  for (const dir of (process.env.PATH ?? "").split(delimiter)) {
+    if (!isAbsolute(dir) || /[\\/]node_modules[\\/]\.bin[\\/]*$/i.test(dir))
+      continue;
+    const file = join(dir, windows ? name + ".exe" : name);
+    if (!existsSync(file)) continue;
+    if (realpathSync(dir) === cwd) continue;
+    const target = realpathSync(file);
+    if (dirname(target) === cwd) continue;
+    const info = statSync(target);
+    if (info.isFile() && (windows || info.mode & 0o111)) return target;
+  }
+}
+
 export async function compiler(allowDownload: boolean) {
   const platform = process.platform + "-" + process.arch;
   const bin = join(
@@ -47,16 +67,29 @@ export async function compiler(allowDownload: boolean) {
     "tectonic-" + version + "-" + platform,
   );
   const cached = join(bin, exe);
-  if (existsSync(cached)) return cached;
-  try {
-    execFileSync(exe, ["--version"], { stdio: "ignore", timeout: 5000 });
-    return exe;
-  } catch {
-    if (!allowDownload)
-      throw Error("Tectonic missing. Use --setup if downloads are permitted.");
+  const entry = lstatSync(cached, { throwIfNoEntry: false });
+  if (entry) {
+    if (
+      !entry.isFile() ||
+      (!windows && !(entry.mode & 0o111)) ||
+      lstatSync(bin).isSymbolicLink()
+    )
+      throw Error(
+        "Expected a regular private Tectonic executable at " + cached,
+      );
+    return cached;
   }
+  const installed = findTool("tectonic");
+  if (installed) return installed;
+  if (!allowDownload)
+    throw Error(
+      "Tectonic missing. Use --setup only after approving the download.",
+    );
   const release = releases[platform];
   if (!release) throw Error("No bundled compiler for " + platform);
+  const tar = findTool("tar");
+  if (!tar)
+    throw Error("Install a trusted tar executable before running --setup.");
   const [target, sha] = release;
   const archive =
     "tectonic-" + version + "-" + target + (windows ? ".zip" : ".tar.gz");
@@ -75,7 +108,7 @@ export async function compiler(allowDownload: boolean) {
   const tmp = mkdtempSync(bin + "-");
   try {
     writeFileSync(join(tmp, archive), bytes);
-    execFileSync("tar", ["-xf", archive], { cwd: tmp, timeout: 30000 });
+    execFileSync(tar, ["-xf", archive], { cwd: tmp, timeout: 30000 });
     rmSync(join(tmp, archive));
     chmodSync(join(tmp, exe), 0o700);
     execFileSync(join(tmp, exe), ["--version"], {

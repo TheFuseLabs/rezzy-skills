@@ -75,7 +75,7 @@ See a fictional application for Maya Chen. [Résumé (PDF)](docs/marketing/termi
 
 Only include numbers you measured.
 
-Full documents default to one page. Your agent needs permission to run commands to [build the PDF](skills/rezzy/references/rendering.md). Ask for text only to skip that step.
+Full documents default to one page. Your agent needs permission to run commands to [build the PDF](skills/rezzy/references/rendering.md). Rezzy asks before installing missing tools privately (Node.js and Tectonic). Compilation can download TeX packages and fonts. Ask for an offline build to use cached resources only, or text only to skip compilation.
 
 ## Your files and privacy
 
