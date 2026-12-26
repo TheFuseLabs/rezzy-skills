@@ -166,6 +166,61 @@ test("workspace stays private and allocates distinct openings", () => {
   expect(next()).toMatch(/-2026-12-23-02$/);
 });
 
+test("workspace handles quotes, absolute paths, tilde and comments", () => {
+  const home = scratch();
+  const configDir = join(home, ".rezzy");
+  const config = join(configDir, "config.toml");
+  mkdirSync(configDir);
+
+  const readWorkspace = (toml: string) => {
+    writeFileSync(config, toml);
+    return workspace(home);
+  };
+
+  expect(readWorkspace('# workspace = "~/Ignored"\n')).toBe(
+    join(home, "rezzy"),
+  );
+  expect(readWorkspace('workspace = "~/O\'Neil/CV"')).toBe(
+    join(home, "O'Neil/CV"),
+  );
+  expect(
+    readWorkspace(
+      '# leading comment\nworkspace = "~/O\'Neil/Career Docs" # keep \' and "\n',
+    ),
+  ).toBe(join(home, "O'Neil/Career Docs"));
+  expect(readWorkspace("workspace = '~/Team \"A\"/CV' # keep \" and '")).toBe(
+    join(home, 'Team "A"/CV'),
+  );
+
+  const absApostrophe = join(home, "O'Neil Career", "CV");
+  expect(readWorkspace(`workspace = "${absApostrophe}" # absolute`)).toBe(
+    absApostrophe,
+  );
+  const absDoubleQuote = join(home, 'Team "A" Career', "CV");
+  expect(readWorkspace(`workspace = '${absDoubleQuote}' # absolute`)).toBe(
+    absDoubleQuote,
+  );
+
+  for (const invalid of [
+    "workspace = \"~/O'Neil/CV'",
+    'workspace = \'~/Team "A"/CV"',
+    "workspace = \"~/rezzy'",
+    "workspace = '~/rezzy\"",
+    'workspace = "~/bad"quote/CV"',
+    "workspace = '~/bad'quote/CV'",
+    'workspace = ""',
+    "workspace = ''",
+    'workspace = "relative/O\'Neil"',
+    "workspace = 'relative/\"quoted\"'",
+    "workspace = ~/rezzy",
+    'workspace = "~/O\'Neil/CV" trailing',
+  ]) {
+    expect(() => readWorkspace(invalid), invalid).toThrow(
+      /quoted absolute workspace path or ~\/folder/,
+    );
+  }
+});
+
 test("snapshots survive manual edits, separate histories and locked writes", () => {
   const root = scratch();
   const save = (value: string) =>
