@@ -141,6 +141,31 @@ test("build is deterministic, avoids symlinks and prunes stale outputs", () => {
   expect(second).toEqual(first);
 });
 
+test("templates omit unused TeX package imports", () => {
+  const unused = [
+    "latexsym",
+    "marvosym",
+    "verbatim",
+    "fontawesome5",
+    "tabularx",
+  ];
+  const templates = [
+    "skills/rezzy/assets/resume.tex",
+    "shared/assets/cover-letter.tex",
+    "skills/rezzy/assets/cover-letter.tex",
+    "skills/rezzy-cover-letter/assets/cover-letter.tex",
+  ];
+  for (const file of templates) {
+    const tex = read(file);
+    for (const pkg of unused)
+      expect(tex, `${file} imports ${pkg}`).not.toMatch(
+        new RegExp(
+          `\\\\usepackage(?:\\[[^\\]]*\\])?\\{[^}]*\\b${pkg}\\b[^}]*\\}`,
+        ),
+      );
+  }
+});
+
 test("workspace stays private and allocates distinct openings", () => {
   const home = scratch();
   expect(workspace(home)).toBe(join(home, "rezzy"));
