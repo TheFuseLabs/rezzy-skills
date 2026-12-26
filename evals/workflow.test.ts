@@ -216,6 +216,74 @@ function fixture(root: string, kind: string) {
   );
 }
 
+test("TeX comment stripping preserves escaped percents and backslash parity", async () => {
+  const { DOMMatrix } = await import("../src/matrix.ts");
+  Object.assign(globalThis, { DOMMatrix });
+  const { build, orderOK, stripComments } = await import("../src/document.ts");
+  expect(
+    stripComments(
+      [
+        "% \\section{Education}",
+        "25\\% load % REZZY-WORK",
+        "25\\%% REZZY-INLINE",
+        "line \\\\% \\section{Education} REZZY-EVEN",
+        "line \\\\\\% REZZY-ODD",
+        "text % 25\\% ignored",
+      ].join("\r\n"),
+    ),
+  ).toBe(
+    [
+      "",
+      "25\\% load ",
+      "25\\%",
+      "line \\\\",
+      "line \\\\\\% REZZY-ODD",
+      "text ",
+    ].join("\n"),
+  );
+
+  const valid = [
+    "% \\section{Education}",
+    "\\section{Education}",
+    "\\section{Experience}",
+    "line \\\\% \\section{Education}",
+    "\\section{Projects}",
+  ].join("\n");
+  expect(orderOK(valid)).toBe(true);
+  expect(orderOK("% \\section{Education}\n")).toBe(false);
+  expect(
+    orderOK("\\section{Education}\n\\section{Education}\n\\section{Projects}"),
+  ).toBe(false);
+  expect(orderOK("\\section{Education}\n25\\% \\section{Education}")).toBe(
+    false,
+  );
+  expect(orderOK("\\section{Education}\n\\\\\\% \\section{Education}")).toBe(
+    false,
+  );
+
+  const dir = scratch();
+  const check = async (content: string) => {
+    const file = join(dir, "doc.tex");
+    writeFileSync(file, content);
+    await build("unused-compiler", file, "resume", 1, [
+      "Erin Patel",
+      "erin@example.org",
+    ]);
+  };
+  await expect(check("\\section{Education}\n25\\% REZZY-WORK")).rejects.toThrow(
+    /Unfilled/,
+  );
+  await expect(
+    check("\\section{Education}\n\\\\\\% REZZY-WORK"),
+  ).rejects.toThrow(/Unfilled/);
+  await expect(
+    check("\\section{Education}\n25\\% \\section{Education}"),
+  ).rejects.toThrow(/section names/);
+  await expect(
+    check("\\section{Education}\n\\\\\\% \\section{Education}"),
+  ).rejects.toThrow(/section names/);
+});
+
 test("installed full and standalone skills compile without a local node_modules", () => {
   const dir = scratch();
   const out = join(dir, "opening");
@@ -274,6 +342,12 @@ test("installed full and standalone skills compile without a local node_modules"
       expect(() => run(tex.replace("Drone", "REZZY-PROJECT"))).toThrow(
         /Unfilled/,
       );
+      expect(() => run(tex.replace("25\\% load.", "25\\% REZZY-WORK"))).toThrow(
+        /Unfilled/,
+      );
+      expect(() =>
+        run(tex.replace("25\\% load.", "\\\\\\% REZZY-WORK")),
+      ).toThrow(/Unfilled/);
       expect(() => run(tex.replace("{Projects}", "{Education}"))).toThrow(
         /section names/,
       );
@@ -281,6 +355,18 @@ test("installed full and standalone skills compile without a local node_modules"
       expect(readdirSync(join(out, "history/resume"))).toEqual(["001"]);
       run(second, ["--pages", "2"]);
       expect(read(join(out, "history/resume/002/resume.tex"))).toBe(second);
+      const commented = tex
+        .replace(
+          "\\section{Education}",
+          "% \\section{Education}\n% REZZY-LEGACY\n\\section{Education}",
+        )
+        .replace(
+          "\\\\ \\vspace{1pt}",
+          "\\\\% \\section{Education} REZZY-EVEN\n\\vspace{1pt}",
+        )
+        .replace("25\\% load.", "25\\%% REZZY-INLINE\nload.");
+      run(commented);
+      expect(read(join(out, "history/resume/003/resume.tex"))).toBe(commented);
     }
   }
   expect(readdirSync(join(out, "history/cover-letter")).sort()).toEqual([
