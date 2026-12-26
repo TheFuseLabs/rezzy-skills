@@ -1,15 +1,15 @@
 ---
 name: rezzy
 description: >-
-  Write or tailor a résumé or CV for a job, internship, or co-op in any engineering discipline.
-  Use for a first résumé, targeted bullet edits, or a full application including a cover letter.
-  Deliver editable LaTeX and a PDF for each complete document. For critique alone, prefer
-  rezzy-review if available.
+  Write, tailor, or review an engineering résumé, CV, or cover letter for a job, internship, or
+  co-op in any engineering discipline. Use for a first résumé, targeted bullet edits, standalone
+  cover letters, prioritized critiques, or a full application. Deliver editable LaTeX and a PDF
+  for each complete document.
 license: MIT
 metadata:
   author: TheFuseLabs
   repository: https://github.com/TheFuseLabs/rezzy-skills
-  short-description: Write and tailor résumés for engineers
+  short-description: Write, tailor, and review engineering résumés and cover letters
   pdf-requirements: Node.js 24 or newer and Tectonic, with private setup available
 ---
 
@@ -23,13 +23,13 @@ Coordinate the applicant's résumé and, when requested, cover letter. Write in 
 2. Read every supplied document. If a needed posting cannot be retrieved, ask for its text. Without a posting, tailor to the stated role or write a general version.
 3. Follow the matching path:
 
-| Request | Path |
-| --- | --- |
+| Request                  | Path                                                                                                                                                                                                                             |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Edit a bullet or passage | Start from the latest working document. Change only the requested text, preserve unrelated wording and show a focused before/after. Compile only if asked. If you update the source without compiling, say the PDF is now older. |
-| Résumé, new or tailored | Run the [full application](references/orchestration.md) and plan sections with [résumé strategy](references/editing.md). |
-| Letter only | Run the full application with [letter guidance](references/letter.md). Skip résumé generation. |
-| Résumé and letter | Finish and check the résumé first. Write the letter from the same analysis, the tailored résumé and confirmed evidence. |
-| Critique only | Apply the [review criteria](references/review.md). Do not rewrite documents or update career memory. |
+| Résumé, new or tailored  | Run the [full application](references/orchestration.md) and plan sections with [résumé strategy](references/editing.md).                                                                                                         |
+| Letter only              | Run the full application with [letter guidance](references/letter.md). Skip résumé generation.                                                                                                                                   |
+| Résumé and letter        | Finish and check the résumé first. Write the letter from the same analysis, the tailored résumé and confirmed evidence.                                                                                                          |
+| Critique only            | Apply the [review criteria](references/review.md). Do not rewrite documents or update career memory.                                                                                                                             |
 
 ## Select and verify evidence
 

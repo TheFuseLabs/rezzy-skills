@@ -1,15 +1,90 @@
 # Contributing
 
-Please follow our [code of conduct](CODE_OF_CONDUCT.md). Report [security concerns privately](SECURITY.md).
+Thanks for helping improve Rezzy! We welcome bug reports, documentation
+updates, new examples and code changes. If you're making your first
+contribution, clarifying a confusing instruction is a great place to start.
 
-For ordinary bugs, open an [issue](https://github.com/TheFuseLabs/rezzy-skills/issues). Start with the smallest fictional case that demonstrates the issue, the observed result and the expected behavior. Never include real résumés, credentials or private transcripts.
+Please follow our [code of conduct](CODE_OF_CONDUCT.md) and
+[report security concerns privately](SECURITY.md).
 
-Open pull requests against `main`. Explain what changed, why and how you checked it.
+## Report a bug
 
-## Develop locally
+[Open an issue](https://github.com/TheFuseLabs/rezzy-skills/issues) with the
+smallest fictional example that reproduces the bug. Tell us what you expected
+and what happened instead. Leave out real résumés, credentials and private
+transcripts.
 
-Use Node 24+ and pnpm. Run `pnpm install --frozen-lockfile`, `pnpm build`, `node skills/rezzy/scripts/build.mjs --setup` and `pnpm test`. The setup step may download Tectonic. TeX resources are fetched on first use.
+## Set up your development environment
 
-Edit common guidance, runtime installers and the letter template under `shared/`. Edit specialist roles under `agents/` and TypeScript under `src/`. The résumé template and résumé-only editing guidance live in `skills/rezzy/`. Direct `npx skills add` and plugin installs read `skills/` without a build step and skip external symlinks, so run `pnpm build` and commit the regenerated files. The build writes deterministic regular files, prunes stale generated outputs under `skills/`, and CI checks for modified or untracked generated files. Do not edit generated bundles or synced copies directly.
+You'll need Git, [Node.js](https://nodejs.org/) 24 or later and
+[pnpm](https://pnpm.io/installation). The repo pins the pnpm version in
+[package.json](package.json).
 
-For editorial changes, run the relevant [paired evaluations](evals/README.md) and report the model and limitations. For layout changes inspect both source and compiled pages. `pnpm test` checks deterministic builds, stale-output pruning and isolated `skills` CLI installs (using a local `skills` CLI or `npx skills@1.10.1`). Keep local development skills out of distributions. Contributions use the [MIT license](LICENSE).
+1. **Clone your fork.** [Fork the repository](https://github.com/TheFuseLabs/rezzy-skills/fork),
+   then replace `YOUR-USERNAME` with your GitHub username. Run the remaining
+   commands from the repository root.
+
+   ```sh
+   git clone https://github.com/YOUR-USERNAME/rezzy-skills.git
+   cd rezzy-skills
+   ```
+
+2. **Install dependencies and build the skill.** The build checks the TypeScript
+   and generates the files that ship with Rezzy.
+
+   ```sh
+   pnpm install --frozen-lockfile
+   pnpm build
+   ```
+
+3. **Set up PDF rendering.** This command downloads Tectonic, the TeX compiler,
+   if needed. The first render also downloads TeX resources, so stay online
+   through the first test run.
+
+   ```sh
+   node skills/rezzy/scripts/build.mjs --setup
+   ```
+
+4. **Run the tests.** A passing run means you're ready to make changes.
+   The suite checks reproducible builds, cleanup of stale files and isolated
+   installs using the local `skills` CLI or `npx skills@1.10.1`.
+
+   ```sh
+   pnpm test
+   ```
+
+## Where to make changes
+
+| What you're changing                                           | Where to edit   |
+| -------------------------------------------------------------- | --------------- |
+| Skill instructions, references, templates and shell installers | `skills/rezzy/` |
+| Specialist prompts                                             | `agents/`       |
+| TypeScript runtime                                             | `src/`          |
+
+Direct `npx skills add` and plugin installs read `skills/` without running a
+build and skip external symlinks. After editing `src/` or `agents/`, run
+`pnpm build` and commit any changes it generates in these files. CI checks
+for modified or untracked files under `skills/` and changes to the generated
+manifest at `tools/build-manifest.json`.
+
+- `skills/rezzy/scripts/build.mjs`
+- `skills/rezzy/scripts/pdf.worker.mjs`
+- `skills/rezzy/scripts/THIRD-PARTY.txt`
+- `skills/rezzy/references/specialists.md`
+
+Avoid editing generated files by hand. Keep local development skills out of
+the distribution.
+
+## Check your changes
+
+- For behaviour changes, add or update tests in `tests/` and run `pnpm test`.
+  For bug fixes, include a test that reproduces the bug.
+- For layout changes, inspect both the generated TeX and the compiled PDF.
+
+## Send a pull request
+
+Open your pull request against `main`. Explain what changed, why and how you
+checked it. Contributions use the [MIT license](LICENSE).
+
+AI-assisted contributions are welcome. We've included project instructions
+and automated checks to help coding agents work in this repo.

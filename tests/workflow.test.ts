@@ -34,9 +34,9 @@ afterEach(() => {
     rmSync(path, { recursive: true, force: true });
 });
 const read = (p: string) => readFileSync(p, "utf8");
-const skills = ["rezzy", "rezzy-cover-letter", "rezzy-review"];
+const skills = ["rezzy"];
 
-test("each skill is independently readable and references only installed files", () => {
+test("skill is independently readable and references only installed files", () => {
   for (const name of skills) {
     const root = resolve("skills", name);
     const body = read(join(root, "SKILL.md"));
@@ -87,14 +87,7 @@ function snapshotTree(root: string, prefix = ""): Record<string, string> {
 test("build is deterministic, preserves unknown files, enforces symlink safety and prunes known outputs", () => {
   const root = join(scratch(), "safe build root");
   mkdirSync(root, { recursive: true });
-  for (const entry of [
-    "agents",
-    "shared",
-    "skills",
-    "src",
-    "tsconfig.json",
-    "tools",
-  ])
+  for (const entry of ["agents", "skills", "src", "tsconfig.json", "tools"])
     cpSync(entry, join(root, entry), { recursive: true });
 
   const runBuild = () =>
@@ -124,9 +117,9 @@ test("build is deterministic, preserves unknown files, enforces symlink safety a
 
   // Unregistered source files and unexpected directories must be preserved and flagged.
   const newTemplate = join(root, "skills/rezzy/assets/new-template.tex");
-  const coverDraft = join(root, "skills/rezzy-cover-letter/assets/draft.tex");
+  const coverDraft = join(root, "skills/rezzy/assets/draft.tex");
   const nestedUnknown = join(root, "skills/rezzy/scripts/extra-dir/note.txt");
-  const emptyDir = join(root, "skills/rezzy-review/drafts");
+  const emptyDir = join(root, "skills/rezzy/drafts");
   writeFileSync(newTemplate, "% unregistered template\n");
   writeFileSync(coverDraft, "% draft\n");
   mkdirSync(dirname(nestedUnknown), { recursive: true });
@@ -135,9 +128,9 @@ test("build is deterministic, preserves unknown files, enforces symlink safety a
 
   const unknownErr = expectBuildError(/Unexpected file\(s\) in skills\//);
   expect(unknownErr).toContain("skills/rezzy/assets/new-template.tex");
-  expect(unknownErr).toContain("skills/rezzy-cover-letter/assets/draft.tex");
+  expect(unknownErr).toContain("skills/rezzy/assets/draft.tex");
   expect(unknownErr).toContain("skills/rezzy/scripts/extra-dir/note.txt");
-  expect(unknownErr).toContain("skills/rezzy-review/drafts/");
+  expect(unknownErr).toContain("skills/rezzy/drafts/");
   expect(unknownErr).toContain("SKILLS.<skill>.owned");
   expect(read(newTemplate)).toBe("% unregistered template\n");
   expect(read(coverDraft)).toBe("% draft\n");
@@ -154,8 +147,11 @@ test("build is deterministic, preserves unknown files, enforces symlink safety a
   const linkedDir = join(root, "skills/rezzy/linked-dir");
   let symlinksSupported = true;
   try {
-    symlinkSync(join(root, "shared/references/workspace.md"), externalLink);
-    symlinkSync(join(root, "shared"), linkedDir, "dir");
+    symlinkSync(
+      join(root, "skills/rezzy/references/workspace.md"),
+      externalLink,
+    );
+    symlinkSync(join(root, "agents"), linkedDir, "dir");
   } catch (err) {
     rmSync(externalLink, { force: true });
     rmSync(linkedDir, { force: true });
@@ -177,59 +173,33 @@ test("build is deterministic, preserves unknown files, enforces symlink safety a
     rmSync(linkedDir);
 
     // Symlinks (including dangling ones) at generated output paths are safely replaced.
-    const genLink = join(root, "skills/rezzy/references/workspace.md");
+    const genLink = join(root, "skills/rezzy/references/specialists.md");
     rmSync(genLink);
-    symlinkSync(join(root, "shared/references/workspace.md"), genLink);
-    const danglingGenLink = join(
-      root,
-      "skills/rezzy-cover-letter/references/letter.md",
-    );
+    symlinkSync(join(root, "skills/rezzy/references/workspace.md"), genLink);
+    const danglingGenLink = join(root, "skills/rezzy/scripts/THIRD-PARTY.txt");
     rmSync(danglingGenLink);
     symlinkSync(join(root, "does-not-exist.md"), danglingGenLink);
   }
 
-  writeFileSync(
-    join(root, "skills/rezzy-cover-letter/references/workspace.md"),
-    "corrupted",
-  );
+  writeFileSync(join(root, "skills/rezzy/scripts/build.mjs"), "corrupted");
 
   runBuild();
   const first = snapshotTree(join(root, "skills"));
   expect(first).toEqual(snapshotTree(resolve("skills")));
 
-  // Add then remove shared inputs (including nested) to confirm only known generated outputs are pruned.
-  const tempShared = join(root, "shared/references/temporary.md");
-  const nestedShared = join(root, "shared/references/nested/temporary.md");
-  writeFileSync(tempShared, "# Temporary\n");
-  mkdirSync(dirname(nestedShared), { recursive: true });
-  writeFileSync(nestedShared, "# Nested temporary\n");
-  runBuild();
-  expect(existsSync(join(root, "skills/rezzy/references/temporary.md"))).toBe(
-    true,
-  );
-  expect(
-    existsSync(join(root, "skills/rezzy/references/nested/temporary.md")),
-  ).toBe(true);
-  expect(
-    existsSync(join(root, "skills/rezzy-cover-letter/references/temporary.md")),
-  ).toBe(true);
-  expect(
-    existsSync(
-      join(root, "skills/rezzy-cover-letter/references/nested/temporary.md"),
-    ),
-  ).toBe(true);
-  rmSync(tempShared);
-  rmSync(join(root, "shared/references/nested"), { recursive: true });
-  runBuild();
-  expect(existsSync(join(root, "skills/rezzy/references/nested"))).toBe(false);
-  expect(
-    existsSync(join(root, "skills/rezzy-cover-letter/references/nested")),
-  ).toBe(false);
-  const second = snapshotTree(join(root, "skills"));
-  expect(second).toEqual(first);
-
-  // Manifest paths are validated at the trust boundary.
   const manifestPath = join(root, "tools/build-manifest.json");
+  const manifest = JSON.parse(read(manifestPath));
+  const stale = "references/nested/temporary.md";
+  manifest.rezzy.push(stale);
+  writeFileSync(manifestPath, JSON.stringify(manifest));
+  const oldFile = join(root, "skills/rezzy", stale);
+  mkdirSync(dirname(oldFile), { recursive: true });
+  writeFileSync(oldFile, "old output");
+  runBuild();
+  expect(existsSync(dirname(oldFile))).toBe(false);
+  expect(snapshotTree(join(root, "skills"))).toEqual(first);
+  expect(read(manifestPath)).toBe(read("tools/build-manifest.json"));
+
   writeFileSync(manifestPath, JSON.stringify({ rezzy: ["../escape.txt"] }));
   expectBuildError(/Invalid path in build manifest/);
 });
@@ -244,9 +214,7 @@ test("templates omit unused TeX package imports", () => {
   ];
   const templates = [
     "skills/rezzy/assets/resume.tex",
-    "shared/assets/cover-letter.tex",
     "skills/rezzy/assets/cover-letter.tex",
-    "skills/rezzy-cover-letter/assets/cover-letter.tex",
   ];
   for (const file of templates) {
     const tex = read(file);
@@ -610,18 +578,15 @@ test("TeX comment stripping preserves escaped percents and backslash parity", as
   ).rejects.toThrow(/section names/);
 });
 
-test("installed full and standalone skills compile without a local node_modules", () => {
+test("installed skill compiles résumé and cover letter without a local node_modules", () => {
   const dir = scratch();
   const out = join(dir, "opening");
-  for (const [name, kind] of [
-    ["rezzy", "resume"],
-    ["rezzy", "cover-letter"],
-    ["rezzy-cover-letter", "cover-letter"],
-  ]) {
-    const root = join(dir, name);
-    cpSync(join("skills", name), root, { recursive: true });
+  const root = join(dir, "rezzy");
+  cpSync(join("skills", "rezzy"), root, { recursive: true });
+  for (const kind of ["resume", "cover-letter"]) {
     const file = join(dir, "scratch.tex");
     const tex = fixture(root, kind);
+    writeFileSync(file, tex);
     const helper = join(root, "scripts/build.mjs");
     const readState = () =>
       execFileSync(process.execPath, [helper, "--state", out, "--kind", kind], {
@@ -662,7 +627,29 @@ test("installed full and standalone skills compile without a local node_modules"
         },
       );
     };
-    if (name === "rezzy") expect(readState()).toBe("absent");
+    const checkOut = execFileSync(
+      process.execPath,
+      [
+        join(root, "scripts/build.mjs"),
+        "--kind",
+        kind,
+        "--source",
+        file,
+        "--check",
+        "--expect",
+        "Erin Patel",
+        "--expect",
+        "erin@example.org",
+        ...(kind === "resume"
+          ? ["--expect", "R&D Lab", "--expect", "Expected May 2027"]
+          : []),
+      ],
+      { cwd: dir, encoding: "utf8", timeout: 180000, stdio: "pipe" },
+    );
+    expect(checkOut).toContain("pages: 1");
+    expect(existsSync(join(out, kind + ".pdf"))).toBe(false);
+
+    expect(readState()).toBe("absent");
     run(tex);
     const pdf = readFileSync(join(out, kind + ".pdf"));
     expect(pdf.subarray(0, 4).toString()).toBe("%PDF");
@@ -756,7 +743,6 @@ test("installed full and standalone skills compile without a local node_modules"
   }
   expect(readdirSync(join(out, "history/cover-letter")).sort()).toEqual([
     "001",
-    "002",
   ]);
 }, 300000);
 
@@ -1074,7 +1060,7 @@ function assertLocalLinksExist(skillRoot: string, files: string[]) {
   }
 }
 
-test("skills CLI installs each skill in isolation with referenced files and standalone runtime", () => {
+test("skills CLI installs the skill in isolation with referenced files and standalone runtime", () => {
   const repoRoot = resolve(".");
   const probeDir = scratch();
   const listed = runSkillsCli(["add", repoRoot, "--list"], probeDir);
@@ -1103,68 +1089,51 @@ test("skills CLI installs each skill in isolation with referenced files and stan
     expect(installedTree).toEqual(snapshotTree(resolve("skills", name)));
     assertLocalLinksExist(installed, Object.keys(installedTree));
 
-    if (name === "rezzy" || name === "rezzy-cover-letter") {
-      const helper = join(installed, "scripts/build.mjs");
-      const home = scratch();
-      const ws = execFileSync(process.execPath, [helper, "--workspace"], {
-        cwd: project,
-        env: { ...process.env, HOME: home, USERPROFILE: home },
-        encoding: "utf8",
-        timeout: 30000,
-        stdio: "pipe",
-      }).trim();
-      expect(ws).toBe(join(home, "rezzy"));
+    const helper = join(installed, "scripts/build.mjs");
+    const home = scratch();
+    const ws = execFileSync(process.execPath, [helper, "--workspace"], {
+      cwd: project,
+      env: { ...process.env, HOME: home, USERPROFILE: home },
+      encoding: "utf8",
+      timeout: 30000,
+      stdio: "pipe",
+    }).trim();
+    expect(ws).toBe(join(home, "rezzy"));
 
-      const kinds =
-        name === "rezzy"
-          ? (["resume", "cover-letter"] as const)
-          : (["cover-letter"] as const);
-      for (const kind of kinds) {
-        const source = join(project, `${kind}-scratch.tex`);
-        const out = join(project, `out-${kind}`);
-        const tex = fixture(installed, kind);
-        const state = execFileSync(
-          process.execPath,
-          [helper, "--state", out, "--kind", kind],
-          {
-            cwd: project,
-            encoding: "utf8",
-            timeout: 30000,
-            stdio: "pipe",
-          },
-        ).trim();
-        expect(state).toBe("absent");
-        writeFileSync(source, tex);
-        const args = [
-          helper,
-          "--kind",
-          kind,
-          "--source",
-          source,
-          "--out",
-          out,
-          "--base-state",
-          state,
-          "--expect",
-          "Erin Patel",
-          "--expect",
-          "erin@example.org",
-        ];
-        if (kind === "resume")
-          args.push("--expect", "R&D Lab", "--expect", "Expected May 2027");
-        execFileSync(process.execPath, args, {
-          cwd: project,
-          encoding: "utf8",
-          timeout: 180000,
-          stdio: "pipe",
-        });
-        expect(
-          readFileSync(join(out, `${kind}.pdf`))
-            .subarray(0, 4)
-            .toString(),
-        ).toBe("%PDF");
-        expect(read(join(out, `${kind}.tex`))).toBe(tex);
-      }
+    for (const kind of ["resume", "cover-letter"] as const) {
+      const source = join(project, `${kind}-scratch.tex`);
+      const out = join(project, `out-${kind}`);
+      const tex = fixture(installed, kind);
+      writeFileSync(source, tex);
+      const args = [
+        helper,
+        "--kind",
+        kind,
+        "--source",
+        source,
+        "--out",
+        out,
+        "--base-state",
+        "absent",
+        "--expect",
+        "Erin Patel",
+        "--expect",
+        "erin@example.org",
+      ];
+      if (kind === "resume")
+        args.push("--expect", "R&D Lab", "--expect", "Expected May 2027");
+      execFileSync(process.execPath, args, {
+        cwd: project,
+        encoding: "utf8",
+        timeout: 180000,
+        stdio: "pipe",
+      });
+      expect(
+        readFileSync(join(out, `${kind}.pdf`))
+          .subarray(0, 4)
+          .toString(),
+      ).toBe("%PDF");
+      expect(read(join(out, `${kind}.tex`))).toBe(tex);
     }
   }
 }, 300000);

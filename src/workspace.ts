@@ -37,7 +37,7 @@ function postingSlug(id: string) {
     .replace(/^req(?:[-_ ]|(?=\d))/i, "");
   const base = slug(normalized, "posting ID");
   const canonical = normalized.toLowerCase();
-  if (canonical === base) return base;
+  if (canonical === base || "_" + canonical === base) return base;
   // Double hyphen cannot appear in a plain slug, keeping hashed IDs disjoint.
   const suffix = createHash("sha256")
     .update(canonical)

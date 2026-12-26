@@ -1,34 +1,8 @@
 {
   "rezzy": [
-    "assets/cover-letter.tex",
-    "references/letter.md",
-    "references/orchestration.md",
-    "references/rendering.md",
-    "references/review.md",
     "references/specialists.md",
-    "references/workspace.md",
     "scripts/THIRD-PARTY.txt",
     "scripts/build.mjs",
-    "scripts/node.ps1",
-    "scripts/node.sh",
     "scripts/pdf.worker.mjs"
-  ],
-  "rezzy-cover-letter": [
-    "assets/cover-letter.tex",
-    "references/letter.md",
-    "references/orchestration.md",
-    "references/rendering.md",
-    "references/review.md",
-    "references/specialists.md",
-    "references/workspace.md",
-    "scripts/THIRD-PARTY.txt",
-    "scripts/build.mjs",
-    "scripts/node.ps1",
-    "scripts/node.sh",
-    "scripts/pdf.worker.mjs"
-  ],
-  "rezzy-review": [
-    "references/review.md",
-    "references/workspace.md"
   ]
 }

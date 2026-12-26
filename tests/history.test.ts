@@ -13,7 +13,8 @@ import { publish, sourceState } from "../src/history.ts";
 
 const fsHooks = vi.hoisted(() => ({
   beforeRename: undefined as
-    ((oldPath: string, newPath: string) => void) | undefined,
+    | ((oldPath: string, newPath: string) => void)
+    | undefined,
 }));
 
 vi.mock("node:fs", async (importOriginal) => {
@@ -69,7 +70,13 @@ test("publish rolls back first working file when second replacement fails", () =
   };
 
   expect(() =>
-    publish(dir, "resume", Buffer.from("v2 tex"), Buffer.from("v2 pdf"), sourceState(dir, "resume")),
+    publish(
+      dir,
+      "resume",
+      Buffer.from("v2 tex"),
+      Buffer.from("v2 pdf"),
+      sourceState(dir, "resume"),
+    ),
   ).toThrow("simulated second file replace failure");
   fsHooks.beforeRename = undefined;
 

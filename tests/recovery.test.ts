@@ -102,7 +102,13 @@ function save(
   value: string,
   kind: "resume" | "cover-letter" = "resume",
 ) {
-  return publish(dir, kind, Buffer.from(value), Buffer.from("pdf " + value), sourceState(dir, kind));
+  return publish(
+    dir,
+    kind,
+    Buffer.from(value),
+    Buffer.from("pdf " + value),
+    sourceState(dir, kind),
+  );
 }
 
 function captureCrash(
@@ -551,8 +557,9 @@ test("preserves active locks under live contention and recovers once the holder 
   const holder = spawnSleeper();
   setLockPid(lock, holder.pid!, Date.now() - 120_000);
   const old = new Date(Date.now() - 120_000);
-  for (const name of fs.readdirSync(lock)) fs.utimesSync(join(lock,name),old,old);
-  fs.utimesSync(lock,old,old);
+  for (const name of fs.readdirSync(lock))
+    fs.utimesSync(join(lock, name), old, old);
+  fs.utimesSync(lock, old, old);
 
   // Live holder: publish must reject without touching lock or working files.
   expect(() => save(crashed, "contender")).toThrow(/already in progress/);
