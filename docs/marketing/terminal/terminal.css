@@ -1,0 +1,10 @@
+@font-face{font-family:Mono;src:url(../brand/sometype-mono.woff2)}
+@font-face{font-family:Google;src:url(../brand/google-sans-flex.woff2)}
+*{box-sizing:border-box}
+body{background:#050808;margin:0;color:#f6faf9;font:20px/1.4 Mono;--green:#66f4bf;--dim:#93a7a2}
+main{height:620px;width:1200px;position:relative;isolation:isolate;overflow:hidden}
+b{color:var(--green);font-weight:600}
+small{font-size:16px;color:var(--dim)}
+.pixels{position:absolute;right:0;top:0;width:660px;height:620px;z-index:-1;mask-image:linear-gradient(90deg,transparent,black 60%);overflow:hidden}
+.pixels i{position:absolute;width:11px}
+.cursor{display:inline-block;background:var(--green);width:.55em;height:1.05em;vertical-align:-.13em}

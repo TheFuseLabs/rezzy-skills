@@ -1,4 +1,4 @@
-[![Install Rezzy Skills — Claude Code, Codex, Gemini CLI, OpenCode and Antigravity logos beside three sample LaTeX résumés](docs/assets/rezzy.png)](#install)
+[![Install Rezzy — a free, open-source résumé skill for engineers, built on insights from 50+ recruiters and hiring managers](docs/marketing/launch/github-social.png)](#install)
 
 <p align="center">
   <a href="#install"><strong>Install</strong></a> ·
@@ -11,11 +11,25 @@
 
 ## Install
 
-With Node.js installed, run the command and select your agent.
+With Node.js installed, run this command and choose your agent. Select a global install to use Rezzy across projects, or a project install to keep it in the current folder.
 
 ```sh
 npx skills add TheFuseLabs/rezzy-skills
 ```
+
+<details>
+<summary>Update or uninstall Rezzy with the skills CLI</summary>
+
+For a project install, run the command from the project folder. For a global install, add `-g` to either command.
+
+| Action    | Command                   |
+| --------- | ------------------------- |
+| Update    | `npx skills update rezzy` |
+| Uninstall | `npx skills remove rezzy` |
+
+Uninstalling the skill leaves your [career notes and applications](#your-files-and-privacy) in place.
+
+</details>
 
 <details>
 <summary>Install as a plugin for Claude Code, Codex or Cursor</summary>
@@ -48,6 +62,8 @@ Or start smaller.
 
 - “Use Rezzy to draft my first résumé from these projects.”
 - “Use Rezzy to review my résumé against this posting. What should I fix first?”
+
+See a fictional application for Maya Chen. [Résumé (PDF)](docs/marketing/terminal/pages/resume.pdf) · [Cover letter (PDF)](docs/marketing/terminal/pages/cover-letter.pdf)
 
 ### Example bullet rewrite (fictional)
 
