@@ -33,6 +33,9 @@ using semantic versioning.
    `main` and choose **patch**, **minor** or **major**. The workflow commits
    the new version to `dev` in `package.json` and all three plugin manifests.
 2. [Open a pull request from dev to main](https://github.com/TheFuseLabs/rezzy-skills/compare/main...dev?expand=1).
+   Open the **Release dry run** check and download the preview from the
+   workflow run’s **Artifacts** section. It contains all four ZIPs and
+   `SHA256SUMS` for seven days. The dry run does not create a tag or release.
    Review the changes and wait for the checks to pass. Choose **Create a
    merge commit** to keep both branches' shared history.
 3. The merge updates direct installs immediately. The Release workflow tests

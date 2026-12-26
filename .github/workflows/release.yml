@@ -51,6 +51,7 @@ jobs:
           echo "[Open the v$next release PR]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...dev?expand=1)" >> "$GITHUB_STEP_SUMMARY"
 
   validate:
+    name: ${{ github.event.action == 'closed' && 'Validate release version' || 'Release dry run' }}
     if: >-
       github.event_name == 'pull_request' &&
       (github.event.action != 'closed' || github.event.pull_request.merged == true) &&
@@ -66,6 +67,20 @@ jobs:
         with:
           node-version: 24
       - run: node tools/release.ts tag
+      - name: Build and verify preview archives
+        if: github.event.action != 'closed'
+        run: |
+          node tools/release.ts package "$RUNNER_TEMP/dist"
+          bash tools/verify-release.sh "$RUNNER_TEMP/dist"
+      - name: Upload release preview
+        if: github.event.action != 'closed'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: rezzy-preview-pr-${{ github.event.number }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/dist/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
 
   check:
     needs: validate
@@ -92,7 +107,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           tag=$(node tools/release.ts tag)
           node tools/release.ts package "$RUNNER_TEMP/dist"
-          (cd "$RUNNER_TEMP/dist" && sha256sum --check SHA256SUMS)
+          bash tools/verify-release.sh "$RUNNER_TEMP/dist"
           echo "TAG=$tag" >> "$GITHUB_ENV"
       - name: Publish the tested merge commit
         env:

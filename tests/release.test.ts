@@ -128,3 +128,34 @@ test("archives are scoped to their installer and have matching checksums", () =>
     );
   }
 });
+
+test.skipIf(process.platform === "win32")(
+  "release dry run rejects missing checksums and mismatched archive contents",
+  () => {
+    const { root } = fixture();
+    const out = join(root, "preview");
+    mkdirSync(join(root, "tools"));
+    writeFileSync(
+      join(root, "tools/release.ts"),
+      readFileSync("tools/release.ts"),
+    );
+    const verify = () =>
+      execFileSync(
+        "bash",
+        [join(process.cwd(), "tools/verify-release.sh"), out],
+        { cwd: root, stdio: "pipe" },
+      );
+    packageRelease(root, out);
+    verify();
+
+    const sums = join(out, "SHA256SUMS");
+    const original = readFileSync(sums, "utf8");
+    writeFileSync(sums, original.split("\n").slice(1).join("\n"));
+    expect(verify).toThrow();
+    writeFileSync(sums, original.replace(/^[a-f0-9]{64}/, "0".repeat(64)));
+    expect(verify).toThrow();
+    writeFileSync(sums, original);
+    writeFileSync(join(root, "skills/rezzy/SKILL.md"), "changed\n");
+    expect(verify).toThrow();
+  },
+);
