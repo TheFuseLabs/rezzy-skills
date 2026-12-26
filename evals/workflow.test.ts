@@ -280,6 +280,92 @@ test("workspace stays private and allocates distinct openings", () => {
   expect(next()).toMatch(/-2026-12-23-02$/);
 });
 
+test("posting IDs preserve distinct identities, stable reuse and legacy documents", () => {
+  const root = join(scratch(), "My Career Workspace");
+  const legacyReq = join(
+    root,
+    "applications/boeing/mechanical-engineer-req-102",
+  );
+  mkdirSync(legacyReq, { recursive: true });
+  writeFileSync(join(legacyReq, "resume.tex"), "legacy req-102");
+
+  expect(application(root, "Boeing", "Mechanical Engineer", "REQ-102")).toBe(
+    legacyReq,
+  );
+  expect(application(root, "Boeing", "Mechanical Engineer", "102")).toBe(
+    legacyReq,
+  );
+  expect(application(root, "Boeing", "Mechanical Engineer", "req-102")).toBe(
+    legacyReq,
+  );
+  expect(read(join(legacyReq, "resume.tex"))).toBe("legacy req-102");
+
+  const legacyDash = join(
+    root,
+    "applications/boeing/mechanical-engineer-req-a-42",
+  );
+  mkdirSync(legacyDash, { recursive: true });
+  writeFileSync(join(legacyDash, "resume.tex"), "legacy a-42");
+
+  const dot = application(root, "Boeing", "Mechanical Engineer", "A.42");
+  const dash = application(root, "Boeing", "Mechanical Engineer", "A-42");
+  const under = application(root, "Boeing", "Mechanical Engineer", "A_42");
+  const slash = application(root, "Boeing", "Mechanical Engineer", "A/42");
+  const space = application(root, "Boeing", "Mechanical Engineer", "A 42");
+  const dbl = application(root, "Boeing", "Mechanical Engineer", "A--42");
+
+  expect(dash).toBe(legacyDash);
+  expect(read(join(legacyDash, "resume.tex"))).toBe("legacy a-42");
+  expect(new Set([dot, dash, under, slash, space, dbl]).size).toBe(6);
+
+  // Stable reuse across repeated calls, casing, whitespace and optional REQ- prefix.
+  writeFileSync(join(dot, "resume.tex"), "dot opening");
+  expect(application(root, "Boeing", "Mechanical Engineer", "A.42")).toBe(dot);
+  expect(application(root, "Boeing", "Mechanical Engineer", " a.42 ")).toBe(
+    dot,
+  );
+  expect(application(root, "Boeing", "Mechanical Engineer", "REQ-A.42")).toBe(
+    dot,
+  );
+  expect(application(root, "Boeing", "Mechanical Engineer", "REQ-A-42")).toBe(
+    dash,
+  );
+  expect(read(join(dot, "resume.tex"))).toBe("dot opening");
+
+  // Spoofing the hashed suffix cannot collide with the hashed posting directory.
+  const dotSuffix = dot.slice(dot.lastIndexOf("req-") + 4);
+  expect(
+    application(root, "Boeing", "Mechanical Engineer", dotSuffix),
+  ).not.toBe(dot);
+
+  // Allocation is deterministic regardless of which colliding ID arrives first.
+  const reversed = join(scratch(), "Reversed Workspace");
+  const dashFirst = application(
+    reversed,
+    "Boeing",
+    "Mechanical Engineer",
+    "A-42",
+  );
+  const dotSecond = application(
+    reversed,
+    "Boeing",
+    "Mechanical Engineer",
+    "A.42",
+  );
+  expect(relative(reversed, dashFirst)).toBe(relative(root, dash));
+  expect(relative(reversed, dotSecond)).toBe(relative(root, dot));
+
+  expect(() =>
+    application(root, "Boeing", "Mechanical Engineer", "---"),
+  ).toThrow(/Missing posting ID/);
+  expect(() =>
+    application(root, "Boeing", "Mechanical Engineer", "   "),
+  ).toThrow(/Missing posting ID/);
+  expect(() =>
+    application(root, "Boeing", "Mechanical Engineer", "REQ-"),
+  ).toThrow(/Missing posting ID/);
+});
+
 test("workspace handles quotes, absolute paths, tilde and comments", () => {
   const home = scratch();
   const configDir = join(home, ".rezzy");

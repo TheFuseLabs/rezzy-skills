@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { homedir } from "node:os";
 import { join, isAbsolute } from "node:path";
 import { readFileSync, existsSync, mkdirSync } from "node:fs";
@@ -20,14 +21,29 @@ export function workspace(home = homedir()) {
     );
   return value;
 }
-function slug(value: string) {
+function slug(value: string, label = "company or role") {
   const result = value
     .normalize("NFKC")
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, "-")
     .replace(/^-|-$/g, "");
-  if (!result) throw Error("Missing company or role");
+  if (!result) throw Error(`Missing ${label}`);
   return /^(con|prn|aux|nul|com\d|lpt\d)$/.test(result) ? "_" + result : result;
+}
+function postingSlug(id: string) {
+  const normalized = id
+    .trim()
+    .normalize("NFKC")
+    .replace(/^req(?:[-_ ]|(?=\d))/i, "");
+  const base = slug(normalized, "posting ID");
+  const canonical = normalized.toLowerCase();
+  if (canonical === base) return base;
+  // Double hyphen cannot appear in a plain slug, keeping hashed IDs disjoint.
+  const suffix = createHash("sha256")
+    .update(canonical)
+    .digest("hex")
+    .slice(0, 8);
+  return `${base}--${suffix}`;
 }
 export function application(
   root: string,
@@ -40,7 +56,7 @@ export function application(
   const prefix = join(parent, slug(role) + "-");
   mkdirSync(parent, { recursive: true, mode: 0o700 });
   if (id) {
-    const dest = prefix + "req-" + slug(id.replace(/^req[-_ ]?/i, ""));
+    const dest = prefix + "req-" + postingSlug(id);
     mkdirSync(dest, { recursive: true, mode: 0o700 });
     return dest;
   }
