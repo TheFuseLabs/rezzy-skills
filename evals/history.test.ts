@@ -55,7 +55,7 @@ test("publish rolls back first working file when second replacement fails", () =
   );
   const historyRoot = join(dir, "history", "resume");
   const lock = join(historyRoot, ".publishing");
-  const expectedSecondSrc = join(lock, "resume.pdf");
+  const expectedSecondSrc = join(lock, "next-resume.pdf");
   const expectedSecondDest = join(dir, "resume.pdf");
 
   let firstReplacedBeforeFailure = false;
