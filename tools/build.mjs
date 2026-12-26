@@ -13,6 +13,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const MANIFEST_REL = "tools/build-manifest.json";
 
 export const SKILLS = {
   rezzy: {
@@ -37,8 +38,72 @@ export const SKILLS = {
 
 const ROLES = ["job-analyst", "company-analyst", "profile-analyst", "writer"];
 
-function pruneStale(dir, expected, prefix = "") {
-  if (!existsSync(dir)) return;
+function isSafeRelPath(rel) {
+  if (
+    typeof rel !== "string" ||
+    !rel ||
+    rel.includes("\\") ||
+    rel.includes("\0") ||
+    rel.startsWith("/") ||
+    rel.endsWith("/")
+  )
+    return false;
+  return rel.split("/").every((seg) => seg && seg !== "." && seg !== "..");
+}
+
+function readManifest(absRoot) {
+  const manifestPath = join(absRoot, ...MANIFEST_REL.split("/"));
+  const manifestDir = dirname(manifestPath);
+  if (lstatSync(manifestDir, { throwIfNoEntry: false })?.isSymbolicLink())
+    throw Error("Refusing symlink build manifest directory: " + manifestDir);
+  const stats = lstatSync(manifestPath, { throwIfNoEntry: false });
+  if (!stats) return new Map();
+  if (stats.isSymbolicLink())
+    throw Error("Refusing symlink build manifest: " + manifestPath);
+  if (!stats.isFile())
+    throw Error(
+      "Invalid build manifest (expected regular file): " + manifestPath,
+    );
+  let parsed;
+  try {
+    parsed = JSON.parse(readFileSync(manifestPath, "utf8"));
+  } catch (err) {
+    throw Error(
+      `Invalid JSON in build manifest ${manifestPath}: ${err instanceof Error ? err.message : String(err)}`,
+    );
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
+    throw Error(
+      `Invalid build manifest format in ${manifestPath}: expected JSON object`,
+    );
+  const manifest = new Map();
+  for (const [skill, entries] of Object.entries(parsed)) {
+    if (!Array.isArray(entries))
+      throw Error(
+        `Invalid build manifest entry for ${skill} in ${manifestPath}: expected string array`,
+      );
+    const paths = new Set();
+    for (const rel of entries) {
+      if (!isSafeRelPath(rel))
+        throw Error(
+          `Invalid path in build manifest (${skill}): ${String(rel)}`,
+        );
+      paths.add(rel);
+    }
+    manifest.set(skill, paths);
+  }
+  return manifest;
+}
+
+function inspectSkillDir(
+  dir,
+  name,
+  owned,
+  generated,
+  previousGenerated,
+  out,
+  prefix = "",
+) {
   const entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
     a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
   );
@@ -47,23 +112,67 @@ function pruneStale(dir, expected, prefix = "") {
     const rel = prefix ? posix.join(prefix, entry.name) : entry.name;
     const stats = lstatSync(full);
     if (stats.isSymbolicLink()) {
-      rmSync(full, { force: true });
+      if (generated.has(rel)) continue;
+      if (previousGenerated.has(rel) && !owned.has(rel)) {
+        out.stale.push(rel);
+      } else {
+        out.symlinks.push(`skills/${name}/${rel}`);
+      }
       continue;
     }
     if (stats.isDirectory()) {
-      pruneStale(full, expected, rel);
-      if (readdirSync(full).length === 0)
-        rmSync(full, { recursive: true, force: true });
+      if (owned.has(rel) || generated.has(rel)) {
+        out.unexpected.push(`skills/${name}/${rel}/`);
+        continue;
+      }
+      if (readdirSync(full).length === 0) {
+        out.unexpected.push(`skills/${name}/${rel}/`);
+        continue;
+      }
+      inspectSkillDir(
+        full,
+        name,
+        owned,
+        generated,
+        previousGenerated,
+        out,
+        rel,
+      );
       continue;
     }
-    if (!expected.has(rel)) rmSync(full, { force: true });
+    if (stats.isFile()) {
+      if (owned.has(rel) || generated.has(rel)) continue;
+      if (previousGenerated.has(rel)) {
+        out.stale.push(rel);
+      } else {
+        out.unexpected.push(`skills/${name}/${rel}`);
+      }
+      continue;
+    }
+    out.unexpected.push(`skills/${name}/${rel}`);
+  }
+}
+
+function pruneKnownStale(skillDir, stalePaths) {
+  for (const rel of stalePaths) {
+    const full = join(skillDir, ...rel.split("/"));
+    rmSync(full, { force: true });
+    let parent = dirname(full);
+    while (
+      parent !== skillDir &&
+      parent !== dirname(parent) &&
+      readdirSync(parent).length === 0
+    ) {
+      rmSync(parent, { recursive: true, force: true });
+      parent = dirname(parent);
+    }
   }
 }
 
 function writeIfChanged(path, bytes) {
   mkdirSync(dirname(path), { recursive: true });
-  if (existsSync(path)) {
-    const stats = lstatSync(path);
+  const stats = lstatSync(path, { throwIfNoEntry: false });
+  if (stats) {
     if (stats.isSymbolicLink()) {
       rmSync(path, { force: true });
     } else if (stats.isFile() && readFileSync(path).equals(bytes)) {
@@ -145,14 +254,22 @@ export async function buildSkills(root = process.cwd()) {
     "utf8",
   );
 
+  const previousManifest = readManifest(absRoot);
+  const plans = [];
+  const symlinks = [];
+  const unexpected = [];
+
   for (const name of Object.keys(SKILLS).sort()) {
     const spec = SKILLS[name];
     const skillDir = join(absRoot, "skills", name);
-    for (const rel of spec.owned) {
-      const ownedPath = join(skillDir, rel);
-      if (!existsSync(ownedPath) || lstatSync(ownedPath).isSymbolicLink())
-        throw Error(`Missing or invalid skill source file: ${name}/${rel}`);
-    }
+    const dirStats = lstatSync(skillDir, { throwIfNoEntry: false });
+    if (!dirStats) throw Error(`Missing skill directory: skills/${name}`);
+    if (dirStats.isSymbolicLink())
+      throw Error(`Refusing symlink skill directory: skills/${name}`);
+    if (!dirStats.isDirectory())
+      throw Error(
+        `Invalid skill directory (expected directory): skills/${name}`,
+      );
 
     const generated = new Map();
     if (spec.runtime) {
@@ -168,13 +285,59 @@ export async function buildSkills(root = process.cwd()) {
         );
     }
 
-    const expected = new Set([...spec.owned, ...generated.keys()]);
-    pruneStale(skillDir, expected);
+    const previousGenerated = previousManifest.get(name) ?? new Set();
+    const stale = [];
+    inspectSkillDir(skillDir, name, spec.owned, generated, previousGenerated, {
+      stale,
+      symlinks,
+      unexpected,
+    });
+    plans.push({ name, spec, skillDir, generated, stale });
+  }
 
-    for (const rel of [...generated.keys()].sort()) {
-      writeIfChanged(join(skillDir, rel), generated.get(rel));
+  const problems = [];
+  if (symlinks.length > 0) {
+    problems.push(
+      "Refusing symlink(s) in skills/ (preserved, not deleted):\n" +
+        symlinks.map((p) => "  - " + p).join("\n") +
+        "\nRemove the symlink(s) or replace them with regular files.",
+    );
+  }
+  if (unexpected.length > 0) {
+    problems.push(
+      "Unexpected file(s) in skills/ (preserved, not deleted):\n" +
+        unexpected.map((p) => "  - " + p).join("\n") +
+        "\nRegister skill-owned files in SKILLS.<skill>.owned in tools/build.mjs or remove unused files.",
+    );
+  }
+  if (problems.length > 0) throw Error(problems.join("\n\n"));
+
+  for (const plan of plans) {
+    for (const rel of plan.spec.owned) {
+      const ownedPath = join(plan.skillDir, ...rel.split("/"));
+      const stats = lstatSync(ownedPath, { throwIfNoEntry: false });
+      if (!stats || stats.isSymbolicLink() || !stats.isFile())
+        throw Error(
+          `Missing or invalid skill source file: ${plan.name}/${rel}`,
+        );
     }
   }
+
+  const nextManifest = {};
+  for (const plan of plans) {
+    pruneKnownStale(plan.skillDir, plan.stale);
+    for (const rel of [...plan.generated.keys()].sort()) {
+      writeIfChanged(
+        join(plan.skillDir, ...rel.split("/")),
+        plan.generated.get(rel),
+      );
+    }
+    nextManifest[plan.name] = [...plan.generated.keys()].sort();
+  }
+  writeIfChanged(
+    join(absRoot, ...MANIFEST_REL.split("/")),
+    Buffer.from(JSON.stringify(nextManifest, null, 2) + "\n", "utf8"),
+  );
 }
 
 if (

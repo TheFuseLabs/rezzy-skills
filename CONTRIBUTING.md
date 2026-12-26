@@ -64,7 +64,8 @@ You'll need Git, [Node.js](https://nodejs.org/) 24 or later and
 Direct `npx skills add` and plugin installs read `skills/` without running a
 build and skip external symlinks. After editing `src/` or `agents/`, run
 `pnpm build` and commit any changes it generates in these files. CI checks
-for modified or untracked files under `skills/`.
+for modified or untracked files under `skills/` and changes to the generated
+manifest at `tools/build-manifest.json`.
 
 - `skills/rezzy/scripts/build.mjs`
 - `skills/rezzy/scripts/pdf.worker.mjs`
