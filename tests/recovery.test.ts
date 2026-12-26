@@ -1,6 +1,6 @@
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import type * as FsModule from "node:fs";
-import { hostname, tmpdir } from "node:os";
+import { hostname, platform, tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { afterEach, expect, test, vi } from "vitest";
 
@@ -16,12 +16,28 @@ type RmHook = (
   realRm: typeof FsModule.rmSync,
 ) => void;
 
-const hooks: { rename?: RenameHook; rm?: RmHook } = {};
+const hooks: {
+  rename?: RenameHook;
+  rm?: RmHook;
+  mkdir?: (path: string) => void;
+} = {};
+
+vi.mock("node:os", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("node:os")>();
+  return { ...actual, platform: vi.fn(actual.platform) };
+});
 
 vi.mock("node:fs", async (importOriginal) => {
   const actual = await importOriginal<typeof FsModule>();
   return {
     ...actual,
+    mkdirSync(
+      path: FsModule.PathLike,
+      options?: FsModule.MakeDirectoryOptions,
+    ) {
+      hooks.mkdir?.(String(path));
+      return actual.mkdirSync(path, options);
+    },
     renameSync(oldPath: FsModule.PathLike, newPath: FsModule.PathLike) {
       if (hooks.rename) {
         hooks.rename(oldPath, newPath, actual.renameSync);
@@ -131,6 +147,8 @@ function captureCrash(
 afterEach(async () => {
   hooks.rename = undefined;
   hooks.rm = undefined;
+  hooks.mkdir = undefined;
+  vi.mocked(platform).mockReset();
   for (const child of children.splice(0)) {
     await stopChild(child);
   }
@@ -292,6 +310,8 @@ test("recovers crash after snapshot commit before lock removal, preserving snaps
     },
   );
   hooks.rm = undefined;
+  hooks.mkdir = undefined;
+  vi.mocked(platform).mockReset();
 
   const lock = join(crashed, "history", "resume", ".publishing");
   expect(fs.existsSync(lock)).toBe(true);
@@ -574,6 +594,66 @@ test("preserves active locks under live contention and recovers once the holder 
   expect(read(join(crashed, "resume.tex"))).toBe("v3");
   expect(read(join(crashed, "resume.pdf"))).toBe("pdf v3");
   expect(fs.existsSync(lock)).toBe(false);
+});
+
+test.each([".publishing", ".publishing.recover"])(
+  "retries transient Windows EPERM while creating %s",
+  (name) => {
+    vi.mocked(platform).mockReturnValue("win32");
+    const dir = scratch();
+    save(dir, "seed");
+    const root = join(dir, "history", "resume");
+    if (name === ".publishing.recover") {
+      const stale = join(root, ".publishing");
+      fs.mkdirSync(stale);
+      const old = new Date(Date.now() - 120_000);
+      fs.utimesSync(stale, old, old);
+    }
+    let calls = 0;
+    hooks.mkdir = (path) => {
+      if (path === join(root, name) && ++calls === 1)
+        throw Object.assign(Error("pending lock deletion"), { code: "EPERM" });
+    };
+    expect(save(dir, "next")).toBe(join(root, "002"));
+    expect(calls).toBe(2);
+    expect(read(join(dir, "resume.pdf"))).toBe("pdf next");
+    expect(fs.existsSync(join(root, name))).toBe(false);
+  },
+);
+
+test("Windows lock retries respect a publisher that wins the race", () => {
+  vi.mocked(platform).mockReturnValue("win32");
+  const dir = scratch();
+  save(dir, "seed");
+  const lock = join(dir, "history", "resume", ".publishing");
+  hooks.mkdir = (path) => {
+    if (path !== lock) return;
+    hooks.mkdir = undefined;
+    fs.mkdirSync(lock);
+    fs.writeFileSync(join(lock, "resume.tex.old"), "another publisher");
+    throw Object.assign(Error("pending lock deletion"), { code: "EPERM" });
+  };
+  expect(() => save(dir, "next")).toThrow(/already in progress/);
+  expect(read(join(lock, "resume.tex.old"))).toBe("another publisher");
+  expect(read(join(dir, "resume.tex"))).toBe("seed");
+});
+
+test("a persistent Windows lock permission error preserves the original files", () => {
+  vi.mocked(platform).mockReturnValue("win32");
+  const dir = scratch();
+  save(dir, "seed");
+  const denied = Object.assign(Error("access denied"), { code: "EPERM" });
+  let calls = 0;
+  hooks.mkdir = (path) => {
+    if (basename(path) === ".publishing") {
+      calls++;
+      throw denied;
+    }
+  };
+  expect(() => save(dir, "next")).toThrow(denied);
+  expect(calls).toBe(4);
+  expect(read(join(dir, "resume.tex"))).toBe("seed");
+  expect(read(join(dir, "resume.pdf"))).toBe("pdf seed");
 });
 
 test("concurrent processes racing to publish never leave mismatched files or corrupt snapshots", async () => {
