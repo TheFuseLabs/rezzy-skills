@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { expect, test, afterEach } from "vitest";
 import {
+  chmodSync,
   existsSync,
   lstatSync,
   mkdirSync,
@@ -16,8 +17,10 @@ import { execFileSync } from "node:child_process";
 import { dirname, join, posix, relative, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { parse } from "yaml";
+import DOMMatrix from "@thednp/dommatrix";
+import { compiler } from "../src/compiler.ts";
 import { application, workspace } from "../src/workspace.ts";
-import { publish } from "../src/history.ts";
+import { publish, sourceState } from "../src/history.ts";
 
 const temporary: string[] = [];
 function scratch() {
@@ -168,19 +171,86 @@ test("workspace stays private and allocates distinct openings", () => {
 
 test("snapshots survive manual edits, separate histories and locked writes", () => {
   const root = scratch();
-  const save = (value: string) =>
-    publish(root, "resume", Buffer.from(value), Buffer.from("pdf " + value));
-  const first = save("one");
+  const save = (value: string, expectedState = sourceState(root, "resume")) =>
+    publish(
+      root,
+      "resume",
+      Buffer.from(value),
+      Buffer.from("pdf " + value),
+      expectedState,
+    );
+  const initialState = sourceState(root, "resume");
+  expect(initialState).toBe("absent");
+  expect(() => save("bad", "not-a-state")).toThrow(/Supply --base-state/);
+  expect(existsSync(join(root, "history/resume"))).toBe(false);
+
+  const first = save("one", initialState);
+  const afterFirst = sourceState(root, "resume");
+  expect(afterFirst).toMatch(/^sha256:[0-9a-f]{64}$/);
+
+  // Concurrent edit after state capture is rejected without touching files or history.
   writeFileSync(join(root, "resume.tex"), "hand edit");
+  expect(() => save("stale draft", afterFirst)).toThrow(
+    /Working resume\.tex changed.*preserved.*--state/s,
+  );
+  expect(read(join(root, "resume.tex"))).toBe("hand edit");
+  expect(read(join(root, "resume.pdf"))).toBe("pdf one");
+  expect(readdirSync(join(root, "history/resume"))).toEqual(["001"]);
+  expect(existsSync(join(root, "history/resume/.publishing"))).toBe(false);
+
+  // Re-reading and recapturing state allows publishing the merged revision.
   const second = save(read(join(root, "resume.tex")));
   expect(read(join(first, "resume.tex"))).toBe("one");
   expect(read(join(second, "resume.pdf"))).toBe("pdf hand edit");
+
+  // Unchanged publish succeeds when working .tex still matches captured state.
+  const unchangedState = sourceState(root, "resume");
+  const third = save("updated after hand edit", unchangedState);
+  expect(read(join(third, "resume.tex"))).toBe("updated after hand edit");
+
+  // Concurrent creation on first build is rejected without overwriting or snapshotting.
+  expect(sourceState(root, "cover-letter")).toBe("absent");
+  writeFileSync(join(root, "cover-letter.tex"), "manual letter");
+  expect(() =>
+    publish(
+      root,
+      "cover-letter",
+      Buffer.from("stale"),
+      Buffer.from("pdf stale"),
+      "absent",
+    ),
+  ).toThrow(/Working cover-letter\.tex was created.*preserved.*--state/s);
+  expect(read(join(root, "cover-letter.tex"))).toBe("manual letter");
+  expect(existsSync(join(root, "cover-letter.pdf"))).toBe(false);
+  expect(readdirSync(join(root, "history/cover-letter"))).toEqual([]);
   expect(
-    publish(root, "cover-letter", Buffer.from("a"), Buffer.from("b")),
+    publish(
+      root,
+      "cover-letter",
+      Buffer.from("a"),
+      Buffer.from("b"),
+      sourceState(root, "cover-letter"),
+    ),
   ).toBe(join(root, "history/cover-letter/001"));
+
+  // Concurrent deletion is rejected without overwriting or advancing history.
+  const beforeDelete = sourceState(root, "cover-letter");
+  rmSync(join(root, "cover-letter.tex"));
+  expect(() =>
+    publish(
+      root,
+      "cover-letter",
+      Buffer.from("stale"),
+      Buffer.from("pdf stale"),
+      beforeDelete,
+    ),
+  ).toThrow(/Working cover-letter\.tex was removed.*preserved.*--state/s);
+  expect(existsSync(join(root, "cover-letter.tex"))).toBe(false);
+  expect(readdirSync(join(root, "history/cover-letter"))).toEqual(["001"]);
+
   mkdirSync(join(root, "history/resume/.publishing"));
   expect(() => save("bad")).toThrow();
-  expect(read(join(root, "resume.pdf"))).toBe("pdf hand edit");
+  expect(read(join(root, "resume.pdf"))).toBe("pdf updated after hand edit");
 });
 
 function fixture(root: string, kind: string) {
@@ -228,8 +298,16 @@ test("installed full and standalone skills compile without a local node_modules"
     cpSync(join("skills", name), root, { recursive: true });
     const file = join(dir, "scratch.tex");
     const tex = fixture(root, kind);
+    const helper = join(root, "scripts/build.mjs");
+    const readState = () =>
+      execFileSync(process.execPath, [helper, "--state", out, "--kind", kind], {
+        cwd: dir,
+        encoding: "utf8",
+        timeout: 30000,
+        stdio: "pipe",
+      }).trim();
     const args = [
-      join(root, "scripts/build.mjs"),
+      helper,
       "--kind",
       kind,
       "--source",
@@ -243,20 +321,62 @@ test("installed full and standalone skills compile without a local node_modules"
     ];
     if (kind === "resume")
       args.push("--expect", "R&D Lab", "--expect", "Expected May 2027");
-    const run = (text: string, extra: string[] = []) => {
+    const run = (
+      text: string,
+      extra: string[] = [],
+      baseState = readState(),
+    ) => {
       writeFileSync(file, text);
-      return execFileSync(process.execPath, [...args, ...extra], {
-        cwd: dir,
-        encoding: "utf8",
-        timeout: 180000,
-        stdio: "pipe",
-      });
+      return execFileSync(
+        process.execPath,
+        [...args, "--base-state", baseState, ...extra],
+        {
+          cwd: dir,
+          encoding: "utf8",
+          timeout: 180000,
+          stdio: "pipe",
+        },
+      );
     };
+    if (name === "rezzy") expect(readState()).toBe("absent");
     run(tex);
     const pdf = readFileSync(join(out, kind + ".pdf"));
     expect(pdf.subarray(0, 4).toString()).toBe("%PDF");
     expect(read(join(out, kind + ".tex"))).toBe(tex);
     if (kind === "resume") {
+      expect(() =>
+        execFileSync(process.execPath, args, {
+          cwd: dir,
+          encoding: "utf8",
+          timeout: 30000,
+          stdio: "pipe",
+        }),
+      ).toThrow(/Supply --base-state/);
+      expect(() =>
+        execFileSync(
+          process.execPath,
+          [
+            helper,
+            "--kind",
+            kind,
+            "--source",
+            file,
+            "--check",
+            "--base-state",
+            readState(),
+            "--expect",
+            "Erin Patel",
+            "--expect",
+            "erin@example.org",
+          ],
+          {
+            cwd: dir,
+            encoding: "utf8",
+            timeout: 30000,
+            stdio: "pipe",
+          },
+        ),
+      ).toThrow(/Use --base-state with --out/);
       const second = tex.replace(
         "\\end{document}",
         "\\newpage\\noindent Second page\\end{document}",
@@ -279,6 +399,15 @@ test("installed full and standalone skills compile without a local node_modules"
       );
       expect(readFileSync(join(out, "resume.pdf")).equals(pdf)).toBe(true);
       expect(readdirSync(join(out, "history/resume"))).toEqual(["001"]);
+      const staleState = readState();
+      const manualTex = tex.replace("Volunteer mentor.", "Manual mentor.");
+      writeFileSync(join(out, "resume.tex"), manualTex);
+      expect(() =>
+        run(tex.replace("Volunteer mentor.", "Stale draft."), [], staleState),
+      ).toThrow(/Working resume\.tex changed.*preserved.*--state/s);
+      expect(read(join(out, "resume.tex"))).toBe(manualTex);
+      expect(readFileSync(join(out, "resume.pdf")).equals(pdf)).toBe(true);
+      expect(readdirSync(join(out, "history/resume"))).toEqual(["001"]);
       run(second, ["--pages", "2"]);
       expect(read(join(out, "history/resume/002/resume.tex"))).toBe(second);
     }
@@ -287,6 +416,127 @@ test("installed full and standalone skills compile without a local node_modules"
     "001",
     "002",
   ]);
+}, 300000);
+
+test("build rejects stale drafts before and during compilation and preserves manual edits", async () => {
+  globalThis.DOMMatrix ??= DOMMatrix as unknown as typeof globalThis.DOMMatrix;
+  const { build } = await import("../src/document.ts");
+  const dir = scratch();
+  const out = join(dir, "opening with spaces");
+  const scratchTex = join(dir, "scratch resume.tex");
+  const tex = fixture(resolve("skills/rezzy"), "resume");
+  const expected = ["Erin Patel", "erin@example.org", "R&D Lab"];
+  const bin = await compiler(false);
+
+  // First build from absent working file succeeds.
+  const firstState = sourceState(out, "resume");
+  expect(firstState).toBe("absent");
+  writeFileSync(scratchTex, tex);
+  const first = await build(
+    bin,
+    scratchTex,
+    "resume",
+    1,
+    expected,
+    out,
+    firstState,
+  );
+  expect(first.revision).toBe(join(out, "history/resume/001"));
+  const firstPdf = readFileSync(join(out, "resume.pdf"));
+
+  // Unchanged working file allows subsequent publish.
+  const secondTex = tex.replace("Volunteer mentor.", "Lab volunteer mentor.");
+  writeFileSync(scratchTex, secondTex);
+  const unchangedState = sourceState(out, "resume");
+  const second = await build(
+    bin,
+    scratchTex,
+    "resume",
+    1,
+    expected,
+    out,
+    unchangedState,
+  );
+  expect(second.revision).toBe(join(out, "history/resume/002"));
+  const secondPdf = readFileSync(join(out, "resume.pdf"));
+  expect(secondPdf.equals(firstPdf)).toBe(false);
+
+  // Manual edit after state capture is rejected before overwriting files or history.
+  const staleState = sourceState(out, "resume");
+  const manualEdit = secondTex.replace("Drone", "Manual Drone");
+  writeFileSync(join(out, "resume.tex"), manualEdit);
+  writeFileSync(
+    scratchTex,
+    secondTex.replace("Lab volunteer mentor.", "Stale draft edit."),
+  );
+  await expect(
+    build(bin, scratchTex, "resume", 1, expected, out, staleState),
+  ).rejects.toThrow(/Working resume\.tex changed.*preserved.*--state/s);
+  expect(read(join(out, "resume.tex"))).toBe(manualEdit);
+  expect(readFileSync(join(out, "resume.pdf")).equals(secondPdf)).toBe(true);
+  expect(readdirSync(join(out, "history/resume")).sort()).toEqual([
+    "001",
+    "002",
+  ]);
+
+  // Concurrent edit during compilation is caught under the publish lock.
+  if (process.platform !== "win32") {
+    const midCompileState = sourceState(out, "resume");
+    const concurrentEdit = manualEdit.replace(
+      "Manual Drone",
+      "Mid-Compile Drone",
+    );
+    const runner = join(dir, "mutate-compiler.mjs");
+    const shim = join(dir, "mutate-compiler.sh");
+    writeFileSync(
+      runner,
+      `import { execFileSync } from "node:child_process";
+import { writeFileSync } from "node:fs";
+execFileSync(${JSON.stringify(bin)}, process.argv.slice(2), { stdio: "inherit" });
+writeFileSync(${JSON.stringify(join(out, "resume.tex"))}, ${JSON.stringify(concurrentEdit)});
+`,
+    );
+    writeFileSync(
+      shim,
+      `#!/bin/sh\nexec ${JSON.stringify(process.execPath)} ${JSON.stringify(runner)} "$@"\n`,
+    );
+    chmodSync(shim, 0o700);
+    writeFileSync(
+      scratchTex,
+      manualEdit.replace("Lab volunteer mentor.", "Raced draft."),
+    );
+    await expect(
+      build(shim, scratchTex, "resume", 1, expected, out, midCompileState),
+    ).rejects.toThrow(/Working resume\.tex changed.*preserved.*--state/s);
+    expect(read(join(out, "resume.tex"))).toBe(concurrentEdit);
+    expect(readFileSync(join(out, "resume.pdf")).equals(secondPdf)).toBe(true);
+    expect(readdirSync(join(out, "history/resume")).sort()).toEqual([
+      "001",
+      "002",
+    ]);
+    expect(existsSync(join(out, "history/resume/.publishing"))).toBe(false);
+  }
+
+  // Retry after re-reading working source and capturing fresh state succeeds.
+  const latestWorking = read(join(out, "resume.tex"));
+  const freshState = sourceState(out, "resume");
+  const merged = latestWorking.replace(
+    "Lab volunteer mentor.",
+    "Merged final edit.",
+  );
+  writeFileSync(scratchTex, merged);
+  const retried = await build(
+    bin,
+    scratchTex,
+    "resume",
+    1,
+    expected,
+    out,
+    freshState,
+  );
+  expect(retried.revision).toBe(join(out, "history/resume/003"));
+  expect(read(join(out, "resume.tex"))).toBe(merged);
+  expect(read(join(out, "history/resume/003/resume.tex"))).toBe(merged);
 }, 300000);
 
 const SKILLS_CLI_PACKAGE = "skills@1.10.1";
@@ -393,6 +643,17 @@ test("skills CLI installs each skill in isolation with referenced files and stan
         const source = join(project, `${kind}-scratch.tex`);
         const out = join(project, `out-${kind}`);
         const tex = fixture(installed, kind);
+        const state = execFileSync(
+          process.execPath,
+          [helper, "--state", out, "--kind", kind],
+          {
+            cwd: project,
+            encoding: "utf8",
+            timeout: 30000,
+            stdio: "pipe",
+          },
+        ).trim();
+        expect(state).toBe("absent");
         writeFileSync(source, tex);
         const args = [
           helper,
@@ -402,6 +663,8 @@ test("skills CLI installs each skill in isolation with referenced files and stan
           source,
           "--out",
           out,
+          "--base-state",
+          state,
           "--expect",
           "Erin Patel",
           "--expect",
