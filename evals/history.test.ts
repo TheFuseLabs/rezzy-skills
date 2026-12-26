@@ -9,7 +9,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { publish } from "../src/history.ts";
+import { publish, sourceState } from "../src/history.ts";
 
 const fsHooks = vi.hoisted(() => ({
   beforeRename: undefined as
@@ -51,6 +51,7 @@ test("publish rolls back first working file when second replacement fails", () =
     "resume",
     Buffer.from("v1 tex"),
     Buffer.from("v1 pdf"),
+    "absent",
   );
   const historyRoot = join(dir, "history", "resume");
   const lock = join(historyRoot, ".publishing");
@@ -68,7 +69,7 @@ test("publish rolls back first working file when second replacement fails", () =
   };
 
   expect(() =>
-    publish(dir, "resume", Buffer.from("v2 tex"), Buffer.from("v2 pdf")),
+    publish(dir, "resume", Buffer.from("v2 tex"), Buffer.from("v2 pdf"), sourceState(dir, "resume")),
   ).toThrow("simulated second file replace failure");
   fsHooks.beforeRename = undefined;
 
@@ -85,6 +86,7 @@ test("publish rolls back first working file when second replacement fails", () =
     "resume",
     Buffer.from("v3 tex"),
     Buffer.from("v3 pdf"),
+    sourceState(dir, "resume"),
   );
   expect(second).toBe(join(historyRoot, "002"));
   expect(read(join(dir, "resume.tex"))).toBe("v3 tex");

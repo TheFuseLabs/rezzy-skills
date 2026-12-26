@@ -1,5 +1,6 @@
 import { parseArgs } from "node:util";
 import { compiler } from "./compiler.ts";
+import { assertSourceState, sourceState } from "./history.ts";
 import { application, workspace } from "./workspace.ts";
 
 async function run() {
@@ -10,11 +11,13 @@ async function run() {
       company: { type: "string" },
       role: { type: "string" },
       id: { type: "string" },
+      state: { type: "string" },
       source: { type: "string" },
       kind: { type: "string" },
       pages: { type: "string" },
       expect: { type: "string", multiple: true },
       out: { type: "string" },
+      "base-state": { type: "string" },
       check: { type: "boolean" },
     },
   });
@@ -22,14 +25,30 @@ async function run() {
   if (a.company && a.role)
     return application(workspace(), a.company, a.role, a.id);
   if (a.setup) return compiler(true);
+  if (a.state !== undefined) {
+    if (
+      !a.state ||
+      (a.kind !== "resume" && a.kind !== "cover-letter") ||
+      a.source !== undefined ||
+      a.out !== undefined ||
+      a.check ||
+      a["base-state"] !== undefined
+    )
+      throw Error("Supply --state DIR --kind resume|cover-letter");
+    return sourceState(a.state, a.kind);
+  }
   if (
     !a.source ||
     (a.kind !== "resume" && a.kind !== "cover-letter") ||
+    (a.out !== undefined && !a.out) ||
     Boolean(a.out) === Boolean(a.check)
   )
     throw Error(
-      "Supply --source FILE --kind resume|cover-letter --expect NAME --expect CONTACT [--pages N] and either --check or --out DIR",
+      "Supply --source FILE --kind resume|cover-letter --expect NAME --expect CONTACT [--pages N] and either --check or --out DIR --base-state STATE",
     );
+  if (a.check && a["base-state"] !== undefined)
+    throw Error("Use --base-state with --out, not --check");
+  if (a.out) assertSourceState(a["base-state"]);
   const { build } = await import("./document.ts");
   return build(
     await compiler(false),
@@ -38,6 +57,7 @@ async function run() {
     Number(a.pages ?? 1),
     a.expect ?? [],
     a.out,
+    a["base-state"],
   );
 }
 run()

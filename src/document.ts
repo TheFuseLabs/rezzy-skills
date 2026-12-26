@@ -2,7 +2,12 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { publish, type Kind } from "./history.ts";
+import {
+  assertMatchingSourceState,
+  assertSourceState,
+  publish,
+  type Kind,
+} from "./history.ts";
 import { validatePdf } from "./pdf.ts";
 
 export function checkLog(log: string) {
@@ -63,9 +68,18 @@ export async function build(
   pages: number,
   expected: string[],
   destination?: string,
+  baseState?: string,
 ) {
   if (!Number.isSafeInteger(pages) || pages < 1 || expected.length < 2)
     throw Error("Supply a positive page target, name and contact");
+  let expectedState: string | undefined;
+  if (destination !== undefined) {
+    if (!destination) throw Error("Supply a destination directory");
+    expectedState = assertSourceState(baseState);
+    assertMatchingSourceState(destination, kind, expectedState);
+  } else if (baseState !== undefined) {
+    throw Error("Use --base-state with --out, not --check");
+  }
   const input = readFileSync(source);
   const active = stripComments(input.toString("utf8"));
   if (/REZZY-[A-Z]/.test(active)) throw Error("Unfilled template field");
@@ -97,9 +111,10 @@ export async function build(
     const wrapCandidates = Array.from(bullets, (m) => m[1]).flatMap((s, i) =>
       s.length > 111 && s.length < 153 ? [i + 1] : [],
     );
-    const revision = destination
-      ? publish(destination, kind, input, pdf)
-      : undefined;
+    const revision =
+      destination !== undefined && expectedState !== undefined
+        ? publish(destination, kind, input, pdf, expectedState)
+        : undefined;
     return { pages, characters: text.trim().length, wrapCandidates, revision };
   } finally {
     rmSync(cwd, { recursive: true, force: true });
