@@ -15,7 +15,7 @@
     "husky": "^9.1.7",
     "lint-staged": "^17.7.1",
     "oxfmt": "^0.84.0",
-    "pdfjs-dist": "^5.4.0",
+    "pdfjs-dist": "^6.5.438",
     "typescript": "^5.9.0",
     "vitest": "^4.0.0",
     "yaml": "^2.8.0"
