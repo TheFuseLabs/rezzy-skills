@@ -80,9 +80,17 @@ function snapshotTree(root: string, prefix = ""): Record<string, string> {
   return out;
 }
 
-test("build is deterministic, avoids symlinks and prunes stale outputs", () => {
-  const root = scratch();
-  for (const entry of ["agents", "shared", "skills", "src", "tsconfig.json"])
+test("build is deterministic, preserves unknown files, enforces symlink safety and prunes known outputs", () => {
+  const root = join(scratch(), "safe build root");
+  mkdirSync(root, { recursive: true });
+  for (const entry of [
+    "agents",
+    "shared",
+    "skills",
+    "src",
+    "tsconfig.json",
+    "tools",
+  ])
     cpSync(entry, join(root, entry), { recursive: true });
 
   const runBuild = () =>
@@ -95,50 +103,156 @@ test("build is deterministic, avoids symlinks and prunes stale outputs", () => {
       },
     );
 
-  writeFileSync(join(root, "skills/rezzy/references/stale.md"), "stale");
-  mkdirSync(join(root, "skills/rezzy/scripts/stale-dir"), { recursive: true });
-  writeFileSync(join(root, "skills/rezzy/scripts/stale-dir/stale.mjs"), "x");
-  writeFileSync(join(root, "skills/rezzy-cover-letter/assets/stale.tex"), "x");
-  writeFileSync(join(root, "skills/rezzy-review/references/stale.md"), "x");
-  mkdirSync(join(root, "skills/rezzy-review/scripts"), { recursive: true });
-  writeFileSync(join(root, "skills/rezzy-review/scripts/stale.mjs"), "x");
-  writeFileSync(
-    join(root, "skills/rezzy-cover-letter/references/workspace.md"),
-    "corrupted",
-  );
-  try {
-    symlinkSync(
-      join(root, "shared/references/workspace.md"),
-      join(root, "skills/rezzy/references/external-link.md"),
+  const expectBuildError = (pattern: RegExp) => {
+    let caught: unknown;
+    try {
+      runBuild();
+    } catch (err) {
+      caught = err;
+    }
+    expect(caught, `expected build to fail matching ${pattern}`).toBeTruthy();
+    const stderr = String(
+      (caught as { stderr?: string | Buffer }).stderr ?? caught,
     );
+    expect(stderr).toMatch(pattern);
+    return stderr;
+  };
+
+  // Unregistered source files and unexpected directories must be preserved and flagged.
+  const newTemplate = join(root, "skills/rezzy/assets/new-template.tex");
+  const coverDraft = join(root, "skills/rezzy-cover-letter/assets/draft.tex");
+  const nestedUnknown = join(root, "skills/rezzy/scripts/extra-dir/note.txt");
+  const emptyDir = join(root, "skills/rezzy-review/drafts");
+  writeFileSync(newTemplate, "% unregistered template\n");
+  writeFileSync(coverDraft, "% draft\n");
+  mkdirSync(dirname(nestedUnknown), { recursive: true });
+  writeFileSync(nestedUnknown, "keep me");
+  mkdirSync(emptyDir, { recursive: true });
+
+  const unknownErr = expectBuildError(/Unexpected file\(s\) in skills\//);
+  expect(unknownErr).toContain("skills/rezzy/assets/new-template.tex");
+  expect(unknownErr).toContain("skills/rezzy-cover-letter/assets/draft.tex");
+  expect(unknownErr).toContain("skills/rezzy/scripts/extra-dir/note.txt");
+  expect(unknownErr).toContain("skills/rezzy-review/drafts/");
+  expect(unknownErr).toContain("SKILLS.<skill>.owned");
+  expect(read(newTemplate)).toBe("% unregistered template\n");
+  expect(read(coverDraft)).toBe("% draft\n");
+  expect(read(nestedUnknown)).toBe("keep me");
+  expect(existsSync(emptyDir)).toBe(true);
+
+  rmSync(newTemplate);
+  rmSync(coverDraft);
+  rmSync(join(root, "skills/rezzy/scripts/extra-dir"), { recursive: true });
+  rmSync(emptyDir, { recursive: true });
+
+  // Unexpected symlinks are refused and preserved; symlinks at generated outputs are replaced.
+  const externalLink = join(root, "skills/rezzy/references/external-link.md");
+  const linkedDir = join(root, "skills/rezzy/linked-dir");
+  let symlinksSupported = true;
+  try {
+    symlinkSync(join(root, "shared/references/workspace.md"), externalLink);
+    symlinkSync(join(root, "shared"), linkedDir, "dir");
   } catch (err) {
+    rmSync(externalLink, { force: true });
+    rmSync(linkedDir, { force: true });
     if (
       process.platform !== "win32" ||
       (err as NodeJS.ErrnoException).code !== "EPERM"
     )
       throw err;
+    symlinksSupported = false;
   }
+
+  if (symlinksSupported) {
+    const symlinkErr = expectBuildError(/Refusing symlink\(s\) in skills\//);
+    expect(symlinkErr).toContain("skills/rezzy/references/external-link.md");
+    expect(symlinkErr).toContain("skills/rezzy/linked-dir");
+    expect(lstatSync(externalLink).isSymbolicLink()).toBe(true);
+    expect(lstatSync(linkedDir).isSymbolicLink()).toBe(true);
+    rmSync(externalLink);
+    rmSync(linkedDir);
+
+    // Symlinks (including dangling ones) at generated output paths are safely replaced.
+    const genLink = join(root, "skills/rezzy/references/workspace.md");
+    rmSync(genLink);
+    symlinkSync(join(root, "shared/references/workspace.md"), genLink);
+    const danglingGenLink = join(
+      root,
+      "skills/rezzy-cover-letter/references/letter.md",
+    );
+    rmSync(danglingGenLink);
+    symlinkSync(join(root, "does-not-exist.md"), danglingGenLink);
+  }
+
+  writeFileSync(
+    join(root, "skills/rezzy-cover-letter/references/workspace.md"),
+    "corrupted",
+  );
 
   runBuild();
   const first = snapshotTree(join(root, "skills"));
   expect(first).toEqual(snapshotTree(resolve("skills")));
-  expect(existsSync(join(root, "skills/rezzy/scripts/stale-dir"))).toBe(false);
-  expect(existsSync(join(root, "skills/rezzy-review/scripts"))).toBe(false);
 
-  // Add then remove a shared file to confirm deleted shared inputs are pruned.
+  // Add then remove shared inputs (including nested) to confirm only known generated outputs are pruned.
   const tempShared = join(root, "shared/references/temporary.md");
+  const nestedShared = join(root, "shared/references/nested/temporary.md");
   writeFileSync(tempShared, "# Temporary\n");
+  mkdirSync(dirname(nestedShared), { recursive: true });
+  writeFileSync(nestedShared, "# Nested temporary\n");
   runBuild();
   expect(existsSync(join(root, "skills/rezzy/references/temporary.md"))).toBe(
     true,
   );
   expect(
+    existsSync(join(root, "skills/rezzy/references/nested/temporary.md")),
+  ).toBe(true);
+  expect(
     existsSync(join(root, "skills/rezzy-cover-letter/references/temporary.md")),
   ).toBe(true);
+  expect(
+    existsSync(
+      join(root, "skills/rezzy-cover-letter/references/nested/temporary.md"),
+    ),
+  ).toBe(true);
   rmSync(tempShared);
+  rmSync(join(root, "shared/references/nested"), { recursive: true });
   runBuild();
+  expect(existsSync(join(root, "skills/rezzy/references/nested"))).toBe(false);
+  expect(
+    existsSync(join(root, "skills/rezzy-cover-letter/references/nested")),
+  ).toBe(false);
   const second = snapshotTree(join(root, "skills"));
   expect(second).toEqual(first);
+
+  // Manifest paths are validated at the trust boundary.
+  const manifestPath = join(root, "tools/build-manifest.json");
+  writeFileSync(manifestPath, JSON.stringify({ rezzy: ["../escape.txt"] }));
+  expectBuildError(/Invalid path in build manifest/);
+});
+
+test("templates omit unused TeX package imports", () => {
+  const unused = [
+    "latexsym",
+    "marvosym",
+    "verbatim",
+    "fontawesome5",
+    "tabularx",
+  ];
+  const templates = [
+    "skills/rezzy/assets/resume.tex",
+    "shared/assets/cover-letter.tex",
+    "skills/rezzy/assets/cover-letter.tex",
+    "skills/rezzy-cover-letter/assets/cover-letter.tex",
+  ];
+  for (const file of templates) {
+    const tex = read(file);
+    for (const pkg of unused)
+      expect(tex, `${file} imports ${pkg}`).not.toMatch(
+        new RegExp(
+          `\\\\usepackage(?:\\[[^\\]]*\\])?\\{[^}]*\\b${pkg}\\b[^}]*\\}`,
+        ),
+      );
+  }
 });
 
 test("workspace stays private and allocates distinct openings", () => {
@@ -252,6 +366,61 @@ test("posting IDs preserve distinct identities, stable reuse and legacy document
   ).toThrow(/Missing posting ID/);
 });
 
+test("workspace handles quotes, absolute paths, tilde and comments", () => {
+  const home = scratch();
+  const configDir = join(home, ".rezzy");
+  const config = join(configDir, "config.toml");
+  mkdirSync(configDir);
+
+  const readWorkspace = (toml: string) => {
+    writeFileSync(config, toml);
+    return workspace(home);
+  };
+
+  expect(readWorkspace('# workspace = "~/Ignored"\n')).toBe(
+    join(home, "rezzy"),
+  );
+  expect(readWorkspace('workspace = "~/O\'Neil/CV"')).toBe(
+    join(home, "O'Neil/CV"),
+  );
+  expect(
+    readWorkspace(
+      '# leading comment\nworkspace = "~/O\'Neil/Career Docs" # keep \' and "\n',
+    ),
+  ).toBe(join(home, "O'Neil/Career Docs"));
+  expect(readWorkspace("workspace = '~/Team \"A\"/CV' # keep \" and '")).toBe(
+    join(home, 'Team "A"/CV'),
+  );
+
+  const absApostrophe = join(home, "O'Neil Career", "CV");
+  expect(readWorkspace(`workspace = "${absApostrophe}" # absolute`)).toBe(
+    absApostrophe,
+  );
+  const absDoubleQuote = join(home, 'Team "A" Career', "CV");
+  expect(readWorkspace(`workspace = '${absDoubleQuote}' # absolute`)).toBe(
+    absDoubleQuote,
+  );
+
+  for (const invalid of [
+    "workspace = \"~/O'Neil/CV'",
+    'workspace = \'~/Team "A"/CV"',
+    "workspace = \"~/rezzy'",
+    "workspace = '~/rezzy\"",
+    'workspace = "~/bad"quote/CV"',
+    "workspace = '~/bad'quote/CV'",
+    'workspace = ""',
+    "workspace = ''",
+    'workspace = "relative/O\'Neil"',
+    "workspace = 'relative/\"quoted\"'",
+    "workspace = ~/rezzy",
+    'workspace = "~/O\'Neil/CV" trailing',
+  ]) {
+    expect(() => readWorkspace(invalid), invalid).toThrow(
+      /quoted absolute workspace path or ~\/folder/,
+    );
+  }
+});
+
 test("snapshots survive manual edits, separate histories and locked writes", () => {
   const root = scratch();
   const save = (value: string) =>
@@ -301,6 +470,74 @@ function fixture(root: string, kind: string) {
     (key, k) => fields[k] ?? key,
   );
 }
+
+test("TeX comment stripping preserves escaped percents and backslash parity", async () => {
+  const { DOMMatrix } = await import("../src/matrix.ts");
+  Object.assign(globalThis, { DOMMatrix });
+  const { build, orderOK, stripComments } = await import("../src/document.ts");
+  expect(
+    stripComments(
+      [
+        "% \\section{Education}",
+        "25\\% load % REZZY-WORK",
+        "25\\%% REZZY-INLINE",
+        "line \\\\% \\section{Education} REZZY-EVEN",
+        "line \\\\\\% REZZY-ODD",
+        "text % 25\\% ignored",
+      ].join("\r\n"),
+    ),
+  ).toBe(
+    [
+      "",
+      "25\\% load ",
+      "25\\%",
+      "line \\\\",
+      "line \\\\\\% REZZY-ODD",
+      "text ",
+    ].join("\n"),
+  );
+
+  const valid = [
+    "% \\section{Education}",
+    "\\section{Education}",
+    "\\section{Experience}",
+    "line \\\\% \\section{Education}",
+    "\\section{Projects}",
+  ].join("\n");
+  expect(orderOK(valid)).toBe(true);
+  expect(orderOK("% \\section{Education}\n")).toBe(false);
+  expect(
+    orderOK("\\section{Education}\n\\section{Education}\n\\section{Projects}"),
+  ).toBe(false);
+  expect(orderOK("\\section{Education}\n25\\% \\section{Education}")).toBe(
+    false,
+  );
+  expect(orderOK("\\section{Education}\n\\\\\\% \\section{Education}")).toBe(
+    false,
+  );
+
+  const dir = scratch();
+  const check = async (content: string) => {
+    const file = join(dir, "doc.tex");
+    writeFileSync(file, content);
+    await build("unused-compiler", file, "resume", 1, [
+      "Erin Patel",
+      "erin@example.org",
+    ]);
+  };
+  await expect(check("\\section{Education}\n25\\% REZZY-WORK")).rejects.toThrow(
+    /Unfilled/,
+  );
+  await expect(
+    check("\\section{Education}\n\\\\\\% REZZY-WORK"),
+  ).rejects.toThrow(/Unfilled/);
+  await expect(
+    check("\\section{Education}\n25\\% \\section{Education}"),
+  ).rejects.toThrow(/section names/);
+  await expect(
+    check("\\section{Education}\n\\\\\\% \\section{Education}"),
+  ).rejects.toThrow(/section names/);
+});
 
 test("installed full and standalone skills compile without a local node_modules", () => {
   const dir = scratch();
@@ -360,6 +597,12 @@ test("installed full and standalone skills compile without a local node_modules"
       expect(() => run(tex.replace("Drone", "REZZY-PROJECT"))).toThrow(
         /Unfilled/,
       );
+      expect(() => run(tex.replace("25\\% load.", "25\\% REZZY-WORK"))).toThrow(
+        /Unfilled/,
+      );
+      expect(() =>
+        run(tex.replace("25\\% load.", "\\\\\\% REZZY-WORK")),
+      ).toThrow(/Unfilled/);
       expect(() => run(tex.replace("{Projects}", "{Education}"))).toThrow(
         /section names/,
       );
@@ -367,6 +610,18 @@ test("installed full and standalone skills compile without a local node_modules"
       expect(readdirSync(join(out, "history/resume"))).toEqual(["001"]);
       run(second, ["--pages", "2"]);
       expect(read(join(out, "history/resume/002/resume.tex"))).toBe(second);
+      const commented = tex
+        .replace(
+          "\\section{Education}",
+          "% \\section{Education}\n% REZZY-LEGACY\n\\section{Education}",
+        )
+        .replace(
+          "\\\\ \\vspace{1pt}",
+          "\\\\% \\section{Education} REZZY-EVEN\n\\vspace{1pt}",
+        )
+        .replace("25\\% load.", "25\\%% REZZY-INLINE\nload.");
+      run(commented);
+      expect(read(join(out, "history/resume/003/resume.tex"))).toBe(commented);
     }
   }
   expect(readdirSync(join(out, "history/cover-letter")).sort()).toEqual([

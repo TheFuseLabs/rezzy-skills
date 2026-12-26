@@ -10,9 +10,10 @@ export function workspace(home = homedir()) {
     .split(/\r?\n/)
     .find((l) => /^\s*workspace\s*=/.test(l));
   if (!line) return join(home, "rezzy");
-  const value = line.match(
-    /^\s*workspace\s*=\s*["']([^"']+)["']\s*(?:#.*)?$/,
-  )?.[1];
+  const match = line.match(
+    /^\s*workspace\s*=\s*(?:"([^"]+)"|'([^']+)')\s*(?:#.*)?$/,
+  );
+  const value = match?.[1] ?? match?.[2];
   if (value?.startsWith("~/")) return join(home, value.slice(2));
   if (!value || !isAbsolute(value))
     throw Error(
