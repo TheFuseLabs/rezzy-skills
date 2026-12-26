@@ -1,4 +1,4 @@
-![Rezzy edits a fictional résumé bullet from “Improved search performance” to “Cut search latency from 400 ms to 120 ms with Redis.”](docs/assets/rezzy.svg)
+[![Install Rezzy Skills — Claude Code, Codex, Gemini CLI, OpenCode and Antigravity logos beside three sample LaTeX résumés](docs/assets/rezzy.png)](#install)
 
 <p align="center">
   <a href="#install"><strong>Install</strong></a> ·
@@ -17,11 +17,11 @@ With Node.js installed, run this command and choose your agent and install locat
 npx skills add TheFuseLabs/rezzy-skills --skill rezzy
 ```
 
-| Skill | What to ask for |
-| --- | --- |
-| [rezzy](skills/rezzy/SKILL.md) | A full application, a first résumé from projects, or an edit to one bullet |
-| [rezzy-cover-letter](skills/rezzy-cover-letter/SKILL.md) | A standalone letter, even without a résumé build |
-| [rezzy-review](skills/rezzy-review/SKILL.md) | Up to three fixes ranked across a résumé, letter or both |
+| Skill                                                    | What to ask for                                                            |
+| -------------------------------------------------------- | -------------------------------------------------------------------------- |
+| [rezzy](skills/rezzy/SKILL.md)                           | A full application, a first résumé from projects, or an edit to one bullet |
+| [rezzy-cover-letter](skills/rezzy-cover-letter/SKILL.md) | A standalone letter, even without a résumé build                           |
+| [rezzy-review](skills/rezzy-review/SKILL.md)             | Up to three fixes ranked across a résumé, letter or both                   |
 
 To install a different skill, replace `rezzy` in the command with its name. You can also copy any folder under `skills/` on its own.
 
