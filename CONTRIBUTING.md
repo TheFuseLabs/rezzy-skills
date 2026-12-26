@@ -75,6 +75,12 @@ manifest at `tools/build-manifest.json`.
 Avoid editing generated files by hand. Keep local development skills out of
 the distribution.
 
+The runtime keeps readable source labels so you can trace bundled code to
+`src/` or a dependency. The worker is copied directly from
+`pdfjs-dist/legacy/build/pdf.worker.mjs`. To verify provenance, install from
+the frozen lockfile, rebuild and compare `skills/` with the committed tree.
+For a separate build root, install its dependencies in that root first.
+
 ## Check your changes
 
 - For behaviour changes, add or update tests in `tests/` and run `pnpm test`.

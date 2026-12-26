@@ -7,6 +7,8 @@ async function run() {
   const { values: a } = parseArgs({
     options: {
       setup: { type: "boolean" },
+      compiler: { type: "boolean" },
+      "only-cached": { type: "boolean" },
       workspace: { type: "boolean" },
       company: { type: "string" },
       role: { type: "string" },
@@ -21,10 +23,14 @@ async function run() {
       check: { type: "boolean" },
     },
   });
+  if (a.setup || a.compiler) {
+    if (Object.keys(a).length !== 1)
+      throw Error("Run --compiler or --setup separately from other options.");
+    return compiler(Boolean(a.setup));
+  }
   if (a.workspace) return workspace();
   if (a.company && a.role)
     return application(workspace(), a.company, a.role, a.id);
-  if (a.setup) return compiler(true);
   if (a.state !== undefined) {
     if (
       !a.state ||
@@ -58,6 +64,7 @@ async function run() {
     a.expect ?? [],
     a.out,
     a["base-state"],
+    a["only-cached"],
   );
 }
 run()

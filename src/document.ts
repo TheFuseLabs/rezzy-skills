@@ -69,6 +69,7 @@ export async function build(
   expected: string[],
   destination?: string,
   baseState?: string,
+  onlyCached = false,
 ) {
   if (!Number.isSafeInteger(pages) || pages < 1 || expected.length < 2)
     throw Error("Supply a positive page target, name and contact");
@@ -82,6 +83,16 @@ export async function build(
   }
   const input = readFileSync(source);
   const active = stripComments(input.toString("utf8"));
+  // Catch direct file and process requests before compilation. TeX can
+  // construct commands dynamically, so keep Tectonic's untrusted mode too.
+  if (
+    /\\(?:input(?!\{glyphtounicode\})|include|includegraphics|openin|openout|read|write|special|immediate|directlua)(?![a-zA-Z])/.test(
+      active,
+    )
+  )
+    throw Error(
+      "External files and executable TeX directives are unsupported. Use the standalone Rezzy template.",
+    );
   if (/REZZY-[A-Z]/.test(active)) throw Error("Unfilled template field");
   if (kind === "resume" && !orderOK(active))
     throw Error("Use the Rezzy section names and ordering");
@@ -89,7 +100,9 @@ export async function build(
   try {
     writeFileSync(join(cwd, "document.tex"), input);
     try {
-      execFileSync(compiler, ["--untrusted", "--keep-logs", "document.tex"], {
+      const args = ["--untrusted", "--keep-logs"];
+      if (onlyCached) args.push("--only-cached");
+      execFileSync(compiler, [...args, "document.tex"], {
         cwd,
         timeout: 180000,
         stdio: ["ignore", "pipe", "pipe"],

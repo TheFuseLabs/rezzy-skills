@@ -195,3 +195,24 @@ describe("CLI and build input validation", () => {
     ).rejects.toThrow(/positive page target/);
   });
 });
+
+describe("standalone compilation", () => {
+  test.each([
+    String.raw`\input{other.tex}`,
+    String.raw`\includegraphics{portrait.pdf}`,
+    String.raw`\openout1=another-file`,
+    String.raw`\immediate\write18{example}`,
+  ])(
+    "rejects direct external directives before invoking Tectonic: %s",
+    async (directive) => {
+      const file = join(scratch(), "letter.tex");
+      writeFileSync(file, "Erin Patel\n" + directive);
+      await expect(
+        build("unused", file, "cover-letter", 1, [
+          "Erin Patel",
+          "erin@example.org",
+        ]),
+      ).rejects.toThrow(/standalone Rezzy template/);
+    },
+  );
+});
