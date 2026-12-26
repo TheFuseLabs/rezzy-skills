@@ -23,8 +23,8 @@ jobs:
       - name: Check distributed skills match sources
         shell: bash
         run: |
-          git diff --exit-code -- skills
-          status=$(git status --porcelain -- skills)
+          git diff --exit-code -- skills tools/build-manifest.json
+          status=$(git status --porcelain -- skills tools/build-manifest.json)
           if [ -n "$status" ]; then
             echo "$status"
             exit 1

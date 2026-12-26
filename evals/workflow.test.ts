@@ -80,9 +80,17 @@ function snapshotTree(root: string, prefix = ""): Record<string, string> {
   return out;
 }
 
-test("build is deterministic, avoids symlinks and prunes stale outputs", () => {
-  const root = scratch();
-  for (const entry of ["agents", "shared", "skills", "src", "tsconfig.json"])
+test("build is deterministic, preserves unknown files, enforces symlink safety and prunes known outputs", () => {
+  const root = join(scratch(), "safe build root");
+  mkdirSync(root, { recursive: true });
+  for (const entry of [
+    "agents",
+    "shared",
+    "skills",
+    "src",
+    "tsconfig.json",
+    "tools",
+  ])
     cpSync(entry, join(root, entry), { recursive: true });
 
   const runBuild = () =>
@@ -95,50 +103,131 @@ test("build is deterministic, avoids symlinks and prunes stale outputs", () => {
       },
     );
 
-  writeFileSync(join(root, "skills/rezzy/references/stale.md"), "stale");
-  mkdirSync(join(root, "skills/rezzy/scripts/stale-dir"), { recursive: true });
-  writeFileSync(join(root, "skills/rezzy/scripts/stale-dir/stale.mjs"), "x");
-  writeFileSync(join(root, "skills/rezzy-cover-letter/assets/stale.tex"), "x");
-  writeFileSync(join(root, "skills/rezzy-review/references/stale.md"), "x");
-  mkdirSync(join(root, "skills/rezzy-review/scripts"), { recursive: true });
-  writeFileSync(join(root, "skills/rezzy-review/scripts/stale.mjs"), "x");
-  writeFileSync(
-    join(root, "skills/rezzy-cover-letter/references/workspace.md"),
-    "corrupted",
-  );
-  try {
-    symlinkSync(
-      join(root, "shared/references/workspace.md"),
-      join(root, "skills/rezzy/references/external-link.md"),
+  const expectBuildError = (pattern: RegExp) => {
+    let caught: unknown;
+    try {
+      runBuild();
+    } catch (err) {
+      caught = err;
+    }
+    expect(caught, `expected build to fail matching ${pattern}`).toBeTruthy();
+    const stderr = String(
+      (caught as { stderr?: string | Buffer }).stderr ?? caught,
     );
+    expect(stderr).toMatch(pattern);
+    return stderr;
+  };
+
+  // Unregistered source files and unexpected directories must be preserved and flagged.
+  const newTemplate = join(root, "skills/rezzy/assets/new-template.tex");
+  const coverDraft = join(root, "skills/rezzy-cover-letter/assets/draft.tex");
+  const nestedUnknown = join(root, "skills/rezzy/scripts/extra-dir/note.txt");
+  const emptyDir = join(root, "skills/rezzy-review/drafts");
+  writeFileSync(newTemplate, "% unregistered template\n");
+  writeFileSync(coverDraft, "% draft\n");
+  mkdirSync(dirname(nestedUnknown), { recursive: true });
+  writeFileSync(nestedUnknown, "keep me");
+  mkdirSync(emptyDir, { recursive: true });
+
+  const unknownErr = expectBuildError(/Unexpected file\(s\) in skills\//);
+  expect(unknownErr).toContain("skills/rezzy/assets/new-template.tex");
+  expect(unknownErr).toContain("skills/rezzy-cover-letter/assets/draft.tex");
+  expect(unknownErr).toContain("skills/rezzy/scripts/extra-dir/note.txt");
+  expect(unknownErr).toContain("skills/rezzy-review/drafts/");
+  expect(unknownErr).toContain("SKILLS.<skill>.owned");
+  expect(read(newTemplate)).toBe("% unregistered template\n");
+  expect(read(coverDraft)).toBe("% draft\n");
+  expect(read(nestedUnknown)).toBe("keep me");
+  expect(existsSync(emptyDir)).toBe(true);
+
+  rmSync(newTemplate);
+  rmSync(coverDraft);
+  rmSync(join(root, "skills/rezzy/scripts/extra-dir"), { recursive: true });
+  rmSync(emptyDir, { recursive: true });
+
+  // Unexpected symlinks are refused and preserved; symlinks at generated outputs are replaced.
+  const externalLink = join(root, "skills/rezzy/references/external-link.md");
+  const linkedDir = join(root, "skills/rezzy/linked-dir");
+  let symlinksSupported = true;
+  try {
+    symlinkSync(join(root, "shared/references/workspace.md"), externalLink);
+    symlinkSync(join(root, "shared"), linkedDir, "dir");
   } catch (err) {
+    rmSync(externalLink, { force: true });
+    rmSync(linkedDir, { force: true });
     if (
       process.platform !== "win32" ||
       (err as NodeJS.ErrnoException).code !== "EPERM"
     )
       throw err;
+    symlinksSupported = false;
   }
+
+  if (symlinksSupported) {
+    const symlinkErr = expectBuildError(/Refusing symlink\(s\) in skills\//);
+    expect(symlinkErr).toContain("skills/rezzy/references/external-link.md");
+    expect(symlinkErr).toContain("skills/rezzy/linked-dir");
+    expect(lstatSync(externalLink).isSymbolicLink()).toBe(true);
+    expect(lstatSync(linkedDir).isSymbolicLink()).toBe(true);
+    rmSync(externalLink);
+    rmSync(linkedDir);
+
+    // Symlinks (including dangling ones) at generated output paths are safely replaced.
+    const genLink = join(root, "skills/rezzy/references/workspace.md");
+    rmSync(genLink);
+    symlinkSync(join(root, "shared/references/workspace.md"), genLink);
+    const danglingGenLink = join(
+      root,
+      "skills/rezzy-cover-letter/references/letter.md",
+    );
+    rmSync(danglingGenLink);
+    symlinkSync(join(root, "does-not-exist.md"), danglingGenLink);
+  }
+
+  writeFileSync(
+    join(root, "skills/rezzy-cover-letter/references/workspace.md"),
+    "corrupted",
+  );
 
   runBuild();
   const first = snapshotTree(join(root, "skills"));
   expect(first).toEqual(snapshotTree(resolve("skills")));
-  expect(existsSync(join(root, "skills/rezzy/scripts/stale-dir"))).toBe(false);
-  expect(existsSync(join(root, "skills/rezzy-review/scripts"))).toBe(false);
 
-  // Add then remove a shared file to confirm deleted shared inputs are pruned.
+  // Add then remove shared inputs (including nested) to confirm only known generated outputs are pruned.
   const tempShared = join(root, "shared/references/temporary.md");
+  const nestedShared = join(root, "shared/references/nested/temporary.md");
   writeFileSync(tempShared, "# Temporary\n");
+  mkdirSync(dirname(nestedShared), { recursive: true });
+  writeFileSync(nestedShared, "# Nested temporary\n");
   runBuild();
   expect(existsSync(join(root, "skills/rezzy/references/temporary.md"))).toBe(
     true,
   );
   expect(
+    existsSync(join(root, "skills/rezzy/references/nested/temporary.md")),
+  ).toBe(true);
+  expect(
     existsSync(join(root, "skills/rezzy-cover-letter/references/temporary.md")),
   ).toBe(true);
+  expect(
+    existsSync(
+      join(root, "skills/rezzy-cover-letter/references/nested/temporary.md"),
+    ),
+  ).toBe(true);
   rmSync(tempShared);
+  rmSync(join(root, "shared/references/nested"), { recursive: true });
   runBuild();
+  expect(existsSync(join(root, "skills/rezzy/references/nested"))).toBe(false);
+  expect(
+    existsSync(join(root, "skills/rezzy-cover-letter/references/nested")),
+  ).toBe(false);
   const second = snapshotTree(join(root, "skills"));
   expect(second).toEqual(first);
+
+  // Manifest paths are validated at the trust boundary.
+  const manifestPath = join(root, "tools/build-manifest.json");
+  writeFileSync(manifestPath, JSON.stringify({ rezzy: ["../escape.txt"] }));
+  expectBuildError(/Invalid path in build manifest/);
 });
 
 test("workspace stays private and allocates distinct openings", () => {
