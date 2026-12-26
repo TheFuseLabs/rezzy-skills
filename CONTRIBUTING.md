@@ -36,7 +36,7 @@ using semantic versioning.
    Open the **Release dry run** check and download the preview from the
    workflow run’s **Artifacts** section. It contains all four ZIPs and
    `SHA256SUMS` for seven days. The dry run does not create a tag or release.
-   Wait for the dry run and the Linux, macOS and Windows checks to pass
+   Wait for the dry run and the Linux and Windows checks to pass
    before merging. Choose **Create a merge commit** to keep both branches'
    shared history.
 3. The merge updates direct installs immediately. The Release workflow
@@ -102,7 +102,8 @@ full Linux suite. Platform-sensitive and unclassified changes run the full
 suite on Linux, macOS and Windows.
 
 GitHub requires each PR to `main` to be up to date and pass the CI plan,
-Linux, macOS, Windows and the release dry run. The dry run verifies the
+Linux, Windows and the release dry run. macOS runs as an advisory check
+while GitHub has limited ARM64 runner capacity. The dry run verifies the
 archives on every PR to `main`. For releases from this repository's `dev`
 branch, it also checks the proposed tag. Only those releases publish after
 merge, without repeating the platform tests.

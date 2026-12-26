@@ -30,6 +30,9 @@ jobs:
         run: node tools/ci.ts | tee -a "$GITHUB_OUTPUT"
         shell: bash
 
+  # TODO: Restore "render (macos-latest)" in the Main required CI ruleset
+  # once GitHub's ARM64 runners are reliable. Keep failures visible meanwhile.
+  # https://github.com/orgs/community/discussions/211885
   render:
     needs: plan
     if: needs.plan.outputs.mode != 'docs'
