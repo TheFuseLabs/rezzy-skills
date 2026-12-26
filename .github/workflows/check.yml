@@ -1,23 +1,57 @@
 name: Check skills
-on: [push, pull_request]
+on:
+  pull_request:
+    branches: [dev, main]
+  workflow_call:
+
+concurrency:
+  group: skills-check-${{ github.event.action == 'closed' && github.run_id || github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event.action != 'closed' }}
+
 permissions:
   contents: read
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      mode: ${{ steps.select.outputs.mode }}
+      os: ${{ steps.select.outputs.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Check local Markdown links and select tests
+        id: select
+        env:
+          RELEASE_PR: >-
+            ${{ github.event.pull_request.state == 'open' &&
+                github.event.pull_request.head.repo.full_name == github.repository &&
+                github.event.pull_request.head.ref == 'dev' }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node tools/ci.ts | tee -a "$GITHUB_OUTPUT"
+        shell: bash
+
   render:
+    needs: plan
+    if: needs.plan.outputs.mode != 'docs'
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: ${{ fromJSON(needs.plan.outputs.os) }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - name: Check distributed skills match sources
@@ -29,6 +63,35 @@ jobs:
             echo "$status"
             exit 1
           fi
+      - name: Check guidance
+        if: needs.plan.outputs.mode == 'guidance'
+        run: pnpm test tests/guidance.test.ts
+      - name: Cache TeX resources
+        if: needs.plan.outputs.mode != 'guidance'
+        id: tex
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ${{ runner.temp }}/tectonic
+          key: tex-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('src/compiler.ts', 'skills/rezzy/assets/*.tex') }}
       - name: Bootstrap pinned Tectonic
+        if: needs.plan.outputs.mode != 'guidance'
         run: node skills/rezzy/scripts/build.mjs --setup
-      - run: pnpm test
+      - name: Render templates
+        if: needs.plan.outputs.mode == 'templates'
+        env:
+          TECTONIC_CACHE_DIR: ${{ runner.temp }}/tectonic
+        run: pnpm test tests/guidance.test.ts tests/render.test.ts
+      - name: Cache skills CLI downloads
+        if: needs.plan.outputs.mode == 'full'
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ${{ runner.temp }}/skills-npm
+          key: skills-cli-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tests/install.test.ts') }}
+      - name: Run full suite
+        if: needs.plan.outputs.mode == 'full'
+        env:
+          TECTONIC_CACHE_DIR: ${{ runner.temp }}/tectonic
+          npm_config_cache: ${{ runner.temp }}/skills-npm
+          npm_config_prefer_offline: "true"
+        # Avoid concurrent downloads into a cold TeX cache.
+        run: pnpm test ${{ steps.tex.outputs.cache-hit != 'true' && '--no-file-parallelism' || '' }}

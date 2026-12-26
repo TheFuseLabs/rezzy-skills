@@ -1,0 +1,120 @@
+name: Release
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Prepare the next version on dev
+        required: true
+        type: choice
+        options: [patch, minor, major]
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, closed]
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Commit the version bump to dev
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: |
+          stable=$(node tools/release.ts version)
+          git rev-parse --verify "refs/tags/v$stable^{commit}" >/dev/null || {
+            echo "::error::Publish v$stable before preparing another version."
+            exit 1
+          }
+          cp tools/release.ts "$RUNNER_TEMP/release.mts"
+          git switch dev
+          if [[ $(node "$RUNNER_TEMP/release.mts" version) != "$stable" ]]; then
+            echo "::error::dev already has a different version. Check the pending release."
+            exit 1
+          fi
+          next=$(node "$RUNNER_TEMP/release.mts" bump "$BUMP")
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json .claude-plugin/plugin.json .codex-plugin/plugin.json .cursor-plugin/plugin.json
+          git commit -m "chore: prepare v$next"
+          git push origin HEAD:dev
+          echo "[Open the v$next release PR]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...dev?expand=1)" >> "$GITHUB_STEP_SUMMARY"
+
+  validate:
+    concurrency:
+      group: release-preview-${{ github.event.action == 'closed' && github.run_id || github.event.pull_request.number }}
+      cancel-in-progress: ${{ github.event.action != 'closed' }}
+    name: ${{ github.event.action == 'closed' && 'Validate release version' || 'Release dry run' }}
+    if: >-
+      github.event_name == 'pull_request' &&
+      (github.event.action != 'closed' || github.event.pull_request.merged == true) &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'dev'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: node tools/release.ts tag
+      - name: Build and verify preview archives
+        if: github.event.action != 'closed'
+        run: |
+          node tools/release.ts package "$RUNNER_TEMP/dist"
+          bash tools/verify-release.sh "$RUNNER_TEMP/dist"
+      - name: Upload release preview
+        if: github.event.action != 'closed'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: rezzy-preview-pr-${{ github.event.number }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/dist/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
+  check:
+    needs: validate
+    if: github.event.pull_request.merged == true
+    uses: ./.github/workflows/check.yml
+
+  publish:
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: rezzy-publish
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Verify release and build archives
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          tag=$(node tools/release.ts tag)
+          node tools/release.ts package "$RUNNER_TEMP/dist"
+          bash tools/verify-release.sh "$RUNNER_TEMP/dist"
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+      - name: Publish the tested merge commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" "$RUNNER_TEMP"/dist/* \
+            --target "$GITHUB_SHA" --title "Rezzy $TAG" --generate-notes

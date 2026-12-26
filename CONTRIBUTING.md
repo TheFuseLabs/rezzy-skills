@@ -14,19 +14,57 @@ smallest fictional example that reproduces the bug. Tell us what you expected
 and what happened instead. Leave out real résumés, credentials and private
 transcripts.
 
+## Branching and releases
+
+Start your work from `dev` and open pull requests against `dev`. The default
+branch, `main`, is the stable version users install.
+
+Maintainers merge `dev` into `main` for each release and choose a version bump
+using semantic versioning.
+
+- **Patch** for backward-compatible bug fixes.
+- **Minor** for new backward-compatible features.
+- **Major** for breaking changes.
+
+### Publish a release
+
+1. For the first release, use the existing `0.1.0` version and go straight to
+   step 2. For later releases, open **Actions → Release → Run workflow** on
+   `main` and choose **patch**, **minor** or **major**. The workflow commits
+   the new version to `dev` in `package.json` and all three plugin manifests.
+2. [Open a pull request from dev to main](https://github.com/TheFuseLabs/rezzy-skills/compare/main...dev?expand=1).
+   Open the **Release dry run** check and download the preview from the
+   workflow run’s **Artifacts** section. It contains all four ZIPs and
+   `SHA256SUMS` for seven days. The dry run does not create a tag or release.
+   Review the changes and wait for the checks to pass. Choose **Create a
+   merge commit** to keep both branches' shared history.
+3. The merge updates direct installs immediately. The Release workflow tests
+   the merged commit on Linux, macOS and Windows before publishing its tag,
+   GitHub release notes, standalone skill ZIP, Claude, Codex and Cursor plugin
+   ZIPs, and `SHA256SUMS`.
+
+If a check fails, inspect the failed job before preparing another version.
+For a transient failure, rerun the failed jobs. If an upload stopped partway,
+check GitHub Releases for a draft before retrying. A published tag is never
+reused.
+
 ## Set up your development environment
 
 You'll need Git, [Node.js](https://nodejs.org/) 24 or later and
 [pnpm](https://pnpm.io/installation). The repo pins the pnpm version in
 [package.json](package.json).
 
-1. **Clone your fork.** [Fork the repository](https://github.com/TheFuseLabs/rezzy-skills/fork),
-   then replace `YOUR-USERNAME` with your GitHub username. Run the remaining
-   commands from the repository root.
+1. **Clone your fork and create a branch.** [Fork the repository](https://github.com/TheFuseLabs/rezzy-skills/fork),
+   then replace `YOUR-USERNAME` with your GitHub username and `my-change` with
+   a name for your branch. Fetching `dev` from the original repository works
+   even if your fork only contains `main`.
 
    ```sh
    git clone https://github.com/YOUR-USERNAME/rezzy-skills.git
    cd rezzy-skills
+   git remote add upstream https://github.com/TheFuseLabs/rezzy-skills.git
+   git fetch upstream dev
+   git switch --no-track -c my-change upstream/dev
    ```
 
 2. **Install dependencies and build the skill.** The build checks the TypeScript
@@ -52,6 +90,19 @@ You'll need Git, [Node.js](https://nodejs.org/) 24 or later and
    ```sh
    pnpm test
    ```
+
+## What CI checks
+
+Open feature PRs against `dev`. Each update cancels older checks for that PR.
+CI checks local Markdown file links on every PR. Documentation and marketing
+changes stop there. Skill guidance changes also check the build and references.
+Template changes add PDF rendering. Document and PDF runtime changes run the
+full Linux suite. Platform-sensitive and unclassified changes run the full
+suite on Linux, macOS and Windows.
+
+Release PRs from this repository’s `dev` branch to `main` run the full Linux
+suite and a release dry run. The merged commit must pass Linux, macOS and
+Windows before publication. Other PRs to `main` run all three platforms.
 
 ## Where to make changes
 
@@ -89,8 +140,10 @@ For a separate build root, install its dependencies in that root first.
 
 ## Send a pull request
 
-Open your pull request against `main`. Explain what changed, why and how you
-checked it. Contributions use the [MIT license](LICENSE).
+Push your branch to your fork with `git push -u origin HEAD`. On GitHub,
+select `TheFuseLabs/rezzy-skills` as the base repository and **`dev`** as the
+base branch. Explain what changed, why and how you checked it. Contributions
+use the [MIT license](LICENSE).
 
 AI-assisted contributions are welcome. We've included project instructions
 and automated checks to help coding agents work in this repo.
