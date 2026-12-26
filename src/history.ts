@@ -15,6 +15,50 @@ import { join } from "node:path";
 
 export type Kind = "resume" | "cover-letter";
 
+const STATE_PATTERN = /^(?:absent|sha256:[0-9a-f]{64})$/;
+
+export function sourceState(dir: string, kind: Kind): string {
+  try {
+    return (
+      "sha256:" +
+      createHash("sha256")
+        .update(readFileSync(join(dir, kind + ".tex")))
+        .digest("hex")
+    );
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return "absent";
+    throw error;
+  }
+}
+
+export function assertSourceState(state: string | undefined): string {
+  if (!state || !STATE_PATTERN.test(state))
+    throw Error(
+      "Supply --base-state from a prior --state check (absent or sha256:<64 hex chars>)",
+    );
+  return state;
+}
+
+export function assertMatchingSourceState(
+  dir: string,
+  kind: Kind,
+  expectedState: string,
+) {
+  const expected = assertSourceState(expectedState);
+  const current = sourceState(dir, kind);
+  if (current === expected) return;
+  const file = kind + ".tex";
+  const detail =
+    expected === "absent"
+      ? `Working ${file} was created since drafting started`
+      : current === "absent"
+        ? `Working ${file} was removed since drafting started`
+        : `Working ${file} changed since drafting started`;
+  throw Error(
+    `${detail} (expected ${expected}, found ${current}). Existing files and history were preserved. Re-read the latest working ${file} (if present), merge your edits into scratch, capture --state again, and retry.`,
+  );
+}
+
 const STALE_LOCK_MS = 60_000;
 const OWNER_FILE = "owner.json";
 const JOURNAL_FILE = "journal.json";
@@ -25,7 +69,6 @@ const RM_OPTS = { recursive: true, force: true, maxRetries: 3, retryDelay: 50 };
 interface Owner {
   pid?: number;
   host?: string;
-  token?: string;
   startedAt?: number;
   released?: boolean;
 }
@@ -106,7 +149,7 @@ function isLockActive(lock: string, now = Date.now()) {
       typeof owner.host === "string" &&
       typeof owner.startedAt === "number"
     ) {
-      if (owner.host === hostname() && !isPidAlive(owner.pid)) return false;
+      if (owner.host === hostname()) return isPidAlive(owner.pid);
       if (now - owner.startedAt < STALE_LOCK_MS) return true;
       return now - mtime < STALE_LOCK_MS;
     }
@@ -118,7 +161,6 @@ function makeOwner(): Owner {
   return {
     pid: process.pid,
     host: hostname(),
-    token: randomBytes(8).toString("hex"),
     startedAt: Date.now(),
   };
 }
@@ -405,27 +447,30 @@ function cleanLockContents(lock: string) {
 
 // Stage and replace on the same filesystem. Recover interrupted publishes on
 // retry and preserve active locks, manual edits, snapshots and backups.
-export function publish(dir: string, kind: Kind, source: Buffer, pdf: Buffer) {
+export function publish(
+  dir: string,
+  kind: Kind,
+  source: Buffer,
+  pdf: Buffer,
+  expectedState: string,
+) {
+  const expected = assertSourceState(expectedState);
   const root = join(dir, "history", kind);
   mkdirSync(root, { recursive: true, mode: 0o700 });
   const lock = join(root, ".publishing");
   const { tookOver } = acquireLock(root, kind, lock);
-  let preserveLock = false;
-  let committed = false;
+  let preserveLock = tookOver;
 
   try {
+    assertMatchingSourceState(dir, kind, expected);
     const incoming = new Map<string, string>([
       [`${kind}.tex`, sha256(source)],
       [`${kind}.pdf`, sha256(pdf)],
     ]);
     if (tookOver) {
-      try {
-        recoverInterrupted(dir, root, kind, lock, incoming);
-      } catch (err) {
-        preserveLock = true;
-        throw err;
-      }
+      recoverInterrupted(dir, root, kind, lock, incoming);
       cleanLockContents(lock);
+      preserveLock = false;
     }
 
     const latest = Math.max(
@@ -437,7 +482,7 @@ export function publish(dir: string, kind: Kind, source: Buffer, pdf: Buffer) {
     const revisionName = String(latest + 1).padStart(3, "0");
     const revision = join(root, revisionName);
     const staged = join(lock, SNAPSHOT_DIR);
-    mkdirSync(staged, { mode: 0o700 });
+
 
     const files: FileRecord[] = [];
     writeAtomic(
@@ -452,6 +497,7 @@ export function publish(dir: string, kind: Kind, source: Buffer, pdf: Buffer) {
       } satisfies Journal),
     );
 
+    mkdirSync(staged, { mode: 0o700 });
     for (const [ext, bytes] of [
       ["tex", source],
       ["pdf", pdf],
@@ -490,7 +536,6 @@ export function publish(dir: string, kind: Kind, source: Buffer, pdf: Buffer) {
         changed.push(record);
       }
       renameSync(staged, revision);
-      committed = true;
       return revision;
     } catch (error) {
       try {
