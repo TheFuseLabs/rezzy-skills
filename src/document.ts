@@ -2,7 +2,12 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { publish, type Kind } from "./history.ts";
+import {
+  assertMatchingSourceState,
+  assertSourceState,
+  publish,
+  type Kind,
+} from "./history.ts";
 import { validatePdf } from "./pdf.ts";
 
 export function checkLog(log: string) {
@@ -12,9 +17,22 @@ export function checkLog(log: string) {
   if (issues.length) throw Error(issues.slice(0, 8).join("\n"));
 }
 
+export function stripComments(tex: string) {
+  return tex
+    .split(/\r\n|\r|\n/)
+    .map((line) => {
+      for (let i = 0; i < line.length; i++) {
+        if (line[i] === "\\") i++;
+        else if (line[i] === "%") return line.slice(0, i);
+      }
+      return line;
+    })
+    .join("\n");
+}
+
 export function orderOK(tex: string) {
   const sections = Array.from(
-    tex.matchAll(/\\section\*?\{([^}]+)\}/g),
+    stripComments(tex).matchAll(/\\section\*?\{([^}]+)\}/g),
     (m) => m[1],
   );
   const base = [
@@ -50,13 +68,22 @@ export async function build(
   pages: number,
   expected: string[],
   destination?: string,
+  baseState?: string,
 ) {
   if (!Number.isSafeInteger(pages) || pages < 1 || expected.length < 2)
     throw Error("Supply a positive page target, name and contact");
+  let expectedState: string | undefined;
+  if (destination !== undefined) {
+    if (!destination) throw Error("Supply a destination directory");
+    expectedState = assertSourceState(baseState);
+    assertMatchingSourceState(destination, kind, expectedState);
+  } else if (baseState !== undefined) {
+    throw Error("Use --base-state with --out, not --check");
+  }
   const input = readFileSync(source);
-  const tex = input.toString("utf8");
-  if (/REZZY-[A-Z]/.test(tex)) throw Error("Unfilled template field");
-  if (kind === "resume" && !orderOK(tex))
+  const active = stripComments(input.toString("utf8"));
+  if (/REZZY-[A-Z]/.test(active)) throw Error("Unfilled template field");
+  if (kind === "resume" && !orderOK(active))
     throw Error("Use the Rezzy section names and ordering");
   const cwd = mkdtempSync(join(tmpdir(), "rezzy-"));
   try {
@@ -78,15 +105,16 @@ export async function build(
     const text = await validatePdf(pdf, pages, expected);
     if (!input.equals(readFileSync(source)))
       throw Error("Source changed during build. Re-read and retry.");
-    const bullets = tex
+    const bullets = active
       .split("\\section{Extra Curriculars")[0]
       .matchAll(/\\resumeItem\{([^{}\n]*)\}/g);
     const wrapCandidates = Array.from(bullets, (m) => m[1]).flatMap((s, i) =>
       s.length > 111 && s.length < 153 ? [i + 1] : [],
     );
-    const revision = destination
-      ? publish(destination, kind, input, pdf)
-      : undefined;
+    const revision =
+      destination !== undefined && expectedState !== undefined
+        ? publish(destination, kind, input, pdf, expectedState)
+        : undefined;
     return { pages, characters: text.trim().length, wrapCandidates, revision };
   } finally {
     rmSync(cwd, { recursive: true, force: true });
