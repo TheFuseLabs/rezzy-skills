@@ -10218,9 +10218,6 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
       destroy(keepHCM = false) {
       }
     };
-    if (isNodeJS) {
-      warn("Please use the `legacy` build in Node.js environments.");
-    }
     NodeFilterFactory = class extends BaseFilterFactory {
     };
     NodeCanvasFactory = class extends BaseCanvasFactory {
