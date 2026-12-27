@@ -39,6 +39,17 @@ test("skill is independently readable and references only installed files", () =
   }
 });
 
+test("a job posting alone prompts for missing experience without requiring a résumé", () => {
+  const skill = read("skills/rezzy/SKILL.md");
+  expect(skill).toContain("When memory is allowed, reuse confirmed details");
+  expect(skill).toContain(
+    "If you lack enough experience to draft, ask one focused question",
+  );
+  expect(skill).toContain(
+    "Never require an existing résumé or infer experience from the posting",
+  );
+});
+
 test("templates omit unused TeX package imports", () => {
   const unused = [
     "latexsym",

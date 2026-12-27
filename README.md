@@ -1,123 +1,113 @@
-[![Install Rezzy — a free, open-source résumé skill for engineers, built on insights from 50+ recruiters and hiring managers](docs/marketing/launch/github-social.png)](#install)
+[![Install Rezzy Skills — Hiring insights from 50+ recruiters, now in your AI agent. Works with Claude Code, Codex, Gemini CLI, OpenCode, Antigravity and more.](docs/marketing/launch/readme.png)](#getting-started)
 
 <p align="center">
-  <a href="#install">Install</a> ·
-  <a href="#before-and-after">Before and after</a> ·
-  <a href="#how-rezzy-works">How it works</a> ·
-  <a href="#your-files-and-privacy">Privacy</a> ·
-  <a href="CONTRIBUTING.md">Contribute</a>
+  <a href="#getting-started">GET STARTED</a> ·
+  <a href="#our-story">OUR STORY</a> ·
+  <a href="#before-and-after">BEFORE AND AFTER</a> ·
+  <a href="#features">FEATURES</a>
 </p>
 
-**Rezzy helps your AI agent write and review engineering résumés and cover letters.** Give it a job posting and your résumé or project notes. It [selects relevant experience and checks claims](#how-rezzy-works) against your notes, then [saves a PDF and editable LaTeX](#your-files-and-privacy).
+**Rezzy is a free, open-source AI skill that helps engineers create ATS-friendly LaTeX résumés and cover letters tailored to the jobs they’re applying for.**
 
-## Install
+<!-- Product demo goes here. Show the job posting, the prompt and the finished PDFs. -->
 
-With Node.js installed, run this command and choose your agent. Select a global install to use Rezzy across projects, or a project install to keep it in the current folder.
+## Getting started
 
-```sh
-npx skills add TheFuseLabs/rezzy-skills
-```
+### Ask your agent to install Rezzy
 
-[Try your first application →](#first-application)
-
-<details>
-<summary>Update or uninstall Rezzy with the skills CLI</summary>
-
-For a project install, run the command from the project folder. For a global install, add `-g` to either command.
-
-| Action    | Command                   |
-| --------- | ------------------------- |
-| Update    | `npx skills update rezzy` |
-| Uninstall | `npx skills remove rezzy` |
-
-Uninstalling the skill leaves your [career notes and applications](#your-files-and-privacy) in place.
-
-</details>
-
-<details>
-<summary>Install as a plugin for Claude Code, Codex or Cursor</summary>
-
-**Claude Code** — Run inside Claude Code.
+Copy this prompt into your coding agent.
 
 ```text
-/plugin marketplace add TheFuseLabs/rezzy-skills
-/plugin install rezzy@thefuselabs
+Install Rezzy globally for this agent so I can use it across projects.
+Run npx skills add TheFuseLabs/rezzy-skills --global and select only this agent.
+If Node.js is missing, ask me before installing it.
+Verify that the skill is installed and tell me if I need to start a new session.
 ```
 
-**Codex** — Run in your terminal.
+### Install from your terminal
+
+With [Node.js](https://nodejs.org/en/download) installed, run **one** of these commands and choose your agent.
 
 ```sh
-codex plugin marketplace add TheFuseLabs/rezzy-skills
-codex plugin add rezzy@thefuselabs
+# Global (recommended) — use Rezzy across all your projects
+npx skills add TheFuseLabs/rezzy-skills --global
 ```
-
-**Cursor** — Run in your terminal, then reload Cursor.
 
 ```sh
-git clone https://github.com/TheFuseLabs/rezzy-skills.git ~/.cursor/plugins/local/rezzy
+# Project only — run this from the folder where you want to use Rezzy
+npx skills add TheFuseLabs/rezzy-skills --project
 ```
 
-Keep this checkout free of personal files and developer dependencies.
+### Your first application
 
-</details>
+Starting from scratch? Give your agent the job description and try this prompt.
+
+```text
+Use Rezzy to create a résumé for this role.
+```
+
+Already have a résumé? Attach it with the job description and try this instead.
+
+```text
+Use Rezzy to tailor my résumé to this job.
+```
+
+Rezzy can use details you’ve already shared with your agent or saved in Rezzy’s career memory. If it needs more, it’ll ask about your work, projects or coursework. Rough notes are fine.
+
+A few more prompts to try
+
+- “I need a résumé for my first internship.”
+- “How’s my résumé?”
+- “Can you write a cover letter too?”
+- “Can you fit this on one page?”
+
+## Our story
+
+If you’re an engineer looking for a job, a lot has changed over the past few years. Candidates are using AI to tailor their résumés, recruiters are using AI to screen them, and figuring out what actually works has become increasingly difficult.
+
+We’re engineers who’ve been on both sides of the hiring process. Between our own experiences applying for roles and the hundreds of students we’ve spoken to, we’ve seen the same questions come up time and time again. What should you include on your résumé? How should you structure it? What are recruiters actually looking for?
+
+To answer those questions, we had coffee chats with **50+ recruiters across Big Tech, mid-sized companies and early-stage startups.**
+
+We’re also professionally trained to review résumés, review them daily and hire engineers at the companies we work for. We’ve presented what we’ve learned at universities and hackathons across Canada and the US.
+
+We brought all of those insights together to build [Rezzy](https://www.rezzy.dev/), a paid SaaS platform that grew to [**over 2,500 users**](https://www.linkedin.com/posts/aryank1511_i-built-an-ai-powered-app-and-scaled-it-to-activity-7507802563648471040-pcrg). We started getting DMs from people telling us they’d landed jobs using Rezzy, and eventually we thought, _“You know what? Let’s just make it free.”_
+
+So we open-sourced it. Everything we learned from those conversations, our experience hiring engineers and building a product used by thousands of people is now available directly inside your favourite AI agent, for free.
 
 ## Before and after
 
-Rezzy tailored this fictionalized résumé for [RBC’s Senior Software Developer role](https://jobs.rbc.com/ca/en/job/R-0000194993/Senior-Software-Developer). It brought the skills back onto the first page and kept all three roles.
+We gave Rezzy a fictional two-page résumé and [Anthropic’s job posting for Product Engineer, Finetuning](https://job-boards.greenhouse.io/anthropic/jobs/5503755008). Rezzy put Sam’s work on testing API failures first and fit all three roles and six skill categories on one page.
 
-|                              [Before · 2 pages](docs/marketing/comparison/before.pdf)                              |                                           [After · 1 page](docs/marketing/comparison/resume.pdf)                                            |
-| :----------------------------------------------------------------------------------------------------------------: | :-----------------------------------------------------------------------------------------------------------------------------------------: |
-| [![First page of the original résumé](docs/marketing/comparison/before.png)](docs/marketing/comparison/before.pdf) | [![Tailored résumé with all six skills categories on page one](docs/marketing/comparison/resume.png)](docs/marketing/comparison/resume.pdf) |
+![Before and after Rezzy. Sam’s original résumé ran to two pages. The tailored version fits all three roles and six skill categories on one page.](docs/marketing/launch/comparison.png)
 
-[View the editable LaTeX](docs/marketing/comparison/resume.tex)
+[Original PDF](docs/marketing/comparison/before.pdf) · [Tailored PDF](docs/marketing/comparison/resume.pdf) · [Editable LaTeX](docs/marketing/comparison/resume.tex)
 
-## First application
+## Features
 
-Start a fresh session, attach the job posting and your résumé or project notes, then try this prompt.
+- **New or tailored résumés.** Rezzy picks the experience that best matches the job, [orders your sections](skills/rezzy/references/editing.md) and writes or revises your bullets.
+- **Résumé reviews.** Get up to three specific fixes without changing your file.
+- **Cover letters.** Rezzy draws on a project or decision from your experience to show how you’d approach the role.
+- **PDF and editable LaTeX.** Rezzy uses an ATS-friendly layout, checks the page count and reads the text back from the PDF.
+- **Career memory.** Rezzy remembers confirmed details across applications. Say “don’t save career memory” for a one-off request.
+- **[Files and version history](docs/workspace.md).** Open your documents in `~/rezzy/applications/` on the machine running your agent, or ask it to bring back an earlier version without losing the latest one.
 
-> Use Rezzy to tailor my résumé and write a cover letter for this role. Explain which project you chose to lead with.
+Rezzy requires no separate account or API key and never submits applications. Your model provider may process your content and charge for usage. Accounts and data from the original hosted product remain separate.
 
-Or start smaller.
+<details>
+<summary>A note on PDF generation</summary>
 
-- “Use Rezzy to draft my first résumé from these projects.”
-- “Use Rezzy to review my résumé against this posting. What should I fix first?”
+Rezzy defaults to one page per document. Your agent needs permission to run commands to [build the PDF](skills/rezzy/references/rendering.md). Rezzy asks before installing a private copy of Node.js or Tectonic if either is missing.
 
-Full documents default to one page. Your agent needs permission to run commands to [build the PDF](skills/rezzy/references/rendering.md). Rezzy asks before installing missing tools privately (Node.js and Tectonic). Compilation can download TeX packages and fonts. Ask for an offline build to use cached resources only, or text only to skip compilation.
+The build may download TeX packages and fonts. Ask for an offline build to use only cached files, or ask for text only to skip the build.
 
-## How Rezzy works
-
-1. **Find the strongest match.** Rezzy identifies the two or three responsibilities that matter most in the posting and looks for examples in your work, coursework and projects.
-2. **Check what you contributed.** If your notes say “our team built a drone,” Rezzy can ask which part you designed or tested. It checks numbers, dates and claims of ownership against your source material.
-3. **Write each document for its purpose.** The résumé leads with the most relevant work. The cover letter explains one decision behind it. Rezzy compiles each PDF and checks page count and extracted text.
-
-### Sample application
-
-See how the two documents work together in this fictional application for Maya Chen.
-
-| [Résumé (PDF)](docs/marketing/terminal/pages/resume.pdf)                                                                                     | [Cover letter (PDF)](docs/marketing/terminal/pages/cover-letter.pdf)                                                                                                            |
-| -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [![Maya Chen’s résumé showing her transit routing work](docs/marketing/terminal/pages/resume.png)](docs/marketing/terminal/pages/resume.pdf) | [![Maya’s letter about keeping route results accurate during station closures](docs/marketing/terminal/pages/cover-letter.png)](docs/marketing/terminal/pages/cover-letter.pdf) |
-
-## Your files and privacy
-
-Rezzy saves PDFs and editable LaTeX under `~/rezzy/applications/` on the machine running your agent. Earlier versions stay in `history/`.
-
-For your next application, Rezzy can reuse confirmed details from Markdown notes in `~/rezzy/profile/` without copying your original uploads. To change the workspace folder, set `workspace = "~/Documents/rezzy"` in `~/.rezzy/config.toml`. Say “don’t save career memory” for a one-off request. Reviews are read-only by default. [Manage your files and workspace](docs/workspace.md).
-
-If your agent runs remotely, your files stay on that remote machine. Your model provider may process your content and charge for usage. Rezzy requires no separate account or API key and never submits applications.
-
-## About Rezzy
-
-We started Rezzy in 2025 to help engineering students explain their work. [More than 2,500 people signed up for the hosted product](https://www.linkedin.com/posts/aryank1511_i-built-an-ai-powered-app-and-scaled-it-to-activity-7507802563648471040-pcrg). Hosted accounts and data remain separate.
+</details>
 
 ## Contributing
 
-<p>
-  <a href="https://github.com/TheFuseLabs/rezzy-skills/releases/latest"><img src="https://img.shields.io/github/v/release/TheFuseLabs/rezzy-skills?style=flat&amp;labelColor=142b26&amp;color=68edbd" alt="Latest release"></a>
-  <a href="https://github.com/TheFuseLabs/rezzy-skills/stargazers"><img src="https://img.shields.io/github/stars/TheFuseLabs/rezzy-skills?style=flat&amp;labelColor=142b26&amp;color=68edbd" alt="GitHub stars"></a>
-  <a href="https://github.com/TheFuseLabs/rezzy-skills/commits/main"><img src="https://img.shields.io/github/last-commit/TheFuseLabs/rezzy-skills?style=flat&amp;labelColor=142b26&amp;color=68edbd" alt="Latest commit on main"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/TheFuseLabs/rezzy-skills?style=flat&amp;labelColor=142b26&amp;color=68edbd" alt="MIT license"></a>
-</p>
+If Rezzy helps you with your next application, we’d really appreciate a star on GitHub. And if you have a friend looking for an internship or a full-time role, send them the [install command](#getting-started).
+
+We’d especially love to hear where you disagree with Rezzy. Did it cut the project you most wanted to talk about in an interview? [Open an issue](https://github.com/TheFuseLabs/rezzy-skills/issues/new) and tell us what you’d have kept and why. Please use a fictional example so your personal information stays private. Pull requests are welcome too.
 
 Read the [contributing guide](CONTRIBUTING.md) and [code of conduct](CODE_OF_CONDUCT.md). Please [report security concerns privately](SECURITY.md).
 
