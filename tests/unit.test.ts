@@ -153,11 +153,21 @@ describe("workspace and application allocation", () => {
 
 describe("CLI and build input validation", () => {
   const cli = resolve("skills/rezzy/scripts/build.mjs");
-  const runCli = (args: string[]) =>
+  const runCli = (args: string[], input = "") =>
     execFileSync(process.execPath, [cli, ...args], {
+      input,
       encoding: "utf8",
       stdio: "pipe",
     });
+
+  test("requires private checks on stdin before compilation", () => {
+    const args = ["--source", "doc.tex", "--kind", "resume", "--check"];
+    for (const input of ["", "Erin Patel\n", "Erin Patel\n   \nR&D Lab"])
+      expect(() => runCli(args, input)).toThrow(/stdin/);
+    expect(() => runCli([...args, "--expect", "legacy"])).toThrow(
+      /Unknown option/,
+    );
+  });
 
   test("rejects missing or conflicting CLI flags", () => {
     expect(() => runCli([])).toThrow(/Supply --source/);

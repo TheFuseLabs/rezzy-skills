@@ -13,6 +13,8 @@
 
 ## Getting started
 
+**Check the source before installing.** Rezzy’s official repository is [TheFuseLabs/rezzy-skills](https://github.com/TheFuseLabs/rezzy-skills). Anyone can reuse the skill name. Check the owner and repository in the install command and review [what Rezzy reads, saves and downloads](SECURITY.md).
+
 ### Ask your agent to install Rezzy
 
 Copy this prompt into your coding agent.
@@ -37,6 +39,19 @@ npx skills add TheFuseLabs/rezzy-skills --global
 # Project only — run this from the folder where you want to use Rezzy
 npx skills add TheFuseLabs/rezzy-skills --project
 ```
+
+<details>
+<summary>Install a specific commit</summary>
+
+Choose a [release](https://github.com/TheFuseLabs/rezzy-skills/releases), open its commit and review the skill and scripts. Replace FULL_COMMIT_SHA below with the full 40-character commit ID.
+
+```sh
+npx skills@1.10.1 add TheFuseLabs/rezzy-skills@FULL_COMMIT_SHA --skill rezzy --global
+```
+
+This pins both the installer version and Rezzy revision. Review a newer commit and repeat the command to upgrade.
+
+</details>
 
 ### Your first application
 

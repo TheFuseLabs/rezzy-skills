@@ -903,7 +903,6 @@ async function run() {
       "focused-edit": { type: "boolean" },
       kind: { type: "string" },
       pages: { type: "string" },
-      expect: { type: "string", multiple: true },
       out: { type: "string" },
       "base-state": { type: "string" },
       check: { type: "boolean" }
@@ -937,17 +936,22 @@ async function run() {
   }
   if (!a.source || a.kind !== "resume" && a.kind !== "cover-letter" || a.out !== void 0 && !a.out || Boolean(a.out) === Boolean(a.check))
     throw Error(
-      "Supply --source FILE --kind resume|cover-letter --expect NAME --expect CONTACT [--pages N] and either --check or --out DIR --base-state STATE"
+      "Supply --source FILE --kind resume|cover-letter [--pages N] and either --check or --out DIR --base-state STATE"
     );
   if (a.check && a["base-state"] !== void 0)
     throw Error("Use --base-state with --out, not --check");
   if (a.out) assertSourceState(a["base-state"]);
+  const expected = process.stdin.isTTY ? [] : readFileSync4(0, "utf8").trimEnd().split(/\r?\n/);
+  if (expected.length < 2 || expected.some((value) => !value.trim()))
+    throw Error(
+      "Pass name, contact and any other expected text on stdin, one non-empty value per line."
+    );
   return build(
     await compiler(false),
     a.source,
     a.kind,
     Number(a.pages ?? 1),
-    a.expect ?? [],
+    expected,
     a.out,
     a["base-state"],
     a["only-cached"],

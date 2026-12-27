@@ -51,9 +51,14 @@ test("contact validation rejects partial email and phone matches on real PDFs wh
         dest,
         "--base-state",
         sourceState(dest, "resume"),
-        ...expected.flatMap((value) => ["--expect", value]),
       ],
-      { cwd: dir, encoding: "utf8", timeout: 180000, stdio: "pipe" },
+      {
+        input: expected.join("\n"),
+        cwd: dir,
+        encoding: "utf8",
+        timeout: 180000,
+        stdio: "pipe",
+      },
     );
   };
 
