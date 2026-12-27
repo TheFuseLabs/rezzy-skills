@@ -35,6 +35,7 @@ function fixture() {
     ".codex-plugin",
     "skills/rezzy",
     "agents",
+    "assets",
     ".agents/skills/local",
   ])
     mkdirSync(join(root, dir), { recursive: true });
@@ -48,6 +49,8 @@ function fixture() {
   for (const file of [
     "skills/rezzy/SKILL.md",
     "agents/writer.md",
+    "assets/logo.svg",
+    "assets/composer.svg",
     ".agents/skills/local/SKILL.md",
     "LICENSE",
     "README.md",
@@ -121,6 +124,8 @@ test("archives are scoped to their installer and have matching checksums", () =>
     expect(has(plugin ? "skills/rezzy/SKILL.md" : "rezzy/SKILL.md")).toBe(true);
     expect(has(plugin ? "LICENSE" : "rezzy/LICENSE")).toBe(true);
     expect(has("agents/writer.md")).toBe(["claude", "cursor"].includes(plugin));
+    for (const icon of ["logo", "composer"])
+      expect(has(`assets/${icon}.svg`)).toBe(plugin === "codex");
     for (const target of ["claude", "codex", "cursor"])
       expect(has(`.${target}-plugin/plugin.json`)).toBe(target === plugin);
     expect(has(".agents") || has("README.md") || has("package.json")).toBe(

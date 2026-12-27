@@ -6,7 +6,7 @@ import {
   writeFileSync,
   cpSync,
 } from "node:fs";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { scratch, read, fixture } from "./helpers.ts";
 
@@ -50,7 +50,15 @@ test("installed skill compiles résumé and cover letter without a local node_mo
       writeFileSync(file, text);
       return execFileSync(
         process.execPath,
-        [...args, "--base-state", baseState, ...extra],
+        [
+          ...args,
+          ...(kind === "resume" && !extra.includes("--pages")
+            ? ["--no-more-evidence"]
+            : []),
+          "--base-state",
+          baseState,
+          ...extra,
+        ],
         {
           cwd: dir,
           encoding: "utf8",
@@ -59,7 +67,7 @@ test("installed skill compiles résumé and cover letter without a local node_mo
         },
       );
     };
-    const checkOut = execFileSync(
+    const check = spawnSync(
       process.execPath,
       [
         join(root, "scripts/build.mjs"),
@@ -78,7 +86,9 @@ test("installed skill compiles résumé and cover letter without a local node_mo
       ],
       { cwd: dir, encoding: "utf8", timeout: 180000, stdio: "pipe" },
     );
-    expect(checkOut).toContain("pages: 1");
+    expect(check.status, check.error?.message ?? check.stderr).toBe(0);
+    expect(check.stderr).toBe("");
+    expect(check.stdout).toContain("pages: 1");
     // The preceding check warmed the TeX cache. Publish without network access.
     args.push("--only-cached");
     expect(existsSync(join(out, kind + ".pdf"))).toBe(false);
@@ -179,3 +189,78 @@ test("installed skill compiles résumé and cover letter without a local node_mo
     "001",
   ]);
 }, 300000);
+
+test("installed helper gates publication, compares real PDFs and publishes only the repaired selection", () => {
+  const dir = scratch();
+  const root = join(dir, "installed skill");
+  cpSync(join("skills", "rezzy"), root, { recursive: true });
+  const tex = fixture(root, "resume");
+  const file = (name: string, content: string) => {
+    const path = join(dir, name + ".tex");
+    writeFileSync(path, content);
+    return path;
+  };
+  const source = file("original", tex);
+  const out = join(dir, "application");
+  const run = (...args: string[]) =>
+    execFileSync(
+      process.execPath,
+      [
+        join(root, "scripts/build.mjs"),
+        "--source",
+        source,
+        "--kind",
+        "resume",
+        "--expect",
+        "Erin Patel",
+        "--expect",
+        "erin@example.org",
+        ...args,
+      ],
+      { cwd: dir, encoding: "utf8", stdio: "pipe" },
+    );
+  const publish = ["--out", out, "--base-state", "absent"];
+  expect(run("--check")).toContain("action: 'expand'");
+  expect(() => run(...publish)).toThrow(/expand/);
+  const line =
+    "Designed the landing gear for a student drone and tested its deflection under load using a calibrated fixture in the lab.";
+  const expanded = tex.replace("Designed the landing gear.", line);
+  const over = file(
+    "too long",
+    expanded.replace(
+      "\\end{document}",
+      "\\newpage Additional work on a student aircraft.\\end{document}",
+    ),
+  );
+  expect(
+    run(
+      "--candidate",
+      over,
+      "--candidate",
+      file(
+        "other overflow",
+        expanded.replace(
+          "\\end{document}",
+          "\\newpage Other project work.\\end{document}",
+        ),
+      ),
+      "--check",
+    ),
+  ).toContain("action: 'trim'");
+  const args = ["--candidate", over, "--candidate", file("one page", expanded)];
+  const check = run(...args, "--check");
+  expect(check).toContain("one page.tex");
+  expect(check).toContain("shorten: [ 2 ]");
+  expect(() => run(...args, ...publish)).toThrow(/repair/);
+  expect(existsSync(join(out, "resume.tex"))).toBe(false);
+  const repaired = expanded.replace(
+    line,
+    "Designed and tested landing gear for a student drone.",
+  );
+  expect(
+    run(...args, "--candidate", file("fixed", repaired), ...publish),
+  ).toContain("action: 'ready'");
+  expect(read(join(out, "resume.tex"))).toBe(repaired);
+  expect(readdirSync(join(out, "history/resume"))).toEqual(["001"]);
+  expect(run("--focused-edit", "--check")).toContain("action: 'ready'");
+}, 120000);

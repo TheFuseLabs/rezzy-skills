@@ -20,7 +20,9 @@ for target in standalone claude codex cursor; do
     cp -R skills/rezzy "$expected/skills/"
     cp ".$target-plugin/plugin.json" "$expected/.$target-plugin/"
     cp LICENSE "$expected/"
-    if [[ $target != codex ]]; then
+    if [[ $target == codex ]]; then
+      cp -R assets "$expected/"
+    else
       cp -R agents "$expected/"
     fi
   fi

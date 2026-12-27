@@ -36,10 +36,20 @@ NODE HELPER --source "scratch/resume.tex" --kind resume --pages 1 --expect "Appl
 
 Substitute confirmed values independently of draft content. Use phone or another confirmed contact if necessary. Repeat --expect for each relevant fixed value such as employer, title, date or degree using its printed text. Confirm correct ownership, order and dates manually too. For letters use --kind cover-letter. Set --pages to the agreed exact target. Where only a maximum is supplied, accept a shorter valid document. The helper compiles a copy with --untrusted, checks logs, page count and extracted text. Never alter evidence to pass validation.
 
-- If a résumé is sparse (roughly below 2,650 characters), try at most two expansions from omitted evidence. The character count is a hint. Avoid filler. Reject an expansion that overflows.
-- For page overflow cut repetition and weaker details before changing the template. Recheck after each meaningful edit, with at most 15 trimming passes. Stop early when no useful change remains.
-- For 112–152 character work or project bullets flagged by wrapCandidates, inspect wrapping and try up to two targeted rewrites. Preserve technical meaning. For missing glyphs preserve spelling. Report unresolved font, overflow or extraction problems.
-- Check appearance and reading order when possible. Recheck applicant facts and page target. Once ready repeat the command with `--out "APPLICATION_DIRECTORY" --base-state "STATE"` **instead of** --check, using the state captured before drafting. This rebuilds, verifies, rechecks the working `.tex` under the publish lock, and snapshots the exact bytes before replacing the current pair. Never put a scratch file over the working source to start a build.
+## Fit a complete one-page résumé
+
+Read the helper's action after every check. A successful check can still require another draft. Keep the first source and all subsequent files unchanged in private scratch space. Repeat the command with the same --source, expectations and flags, appending one --candidate FILE per new draft in order. The helper recompiles the chain and returns the selected file. Use that file for the next edit.
+
+1. **expand** — The helper requests one expansion round if the résumé has fewer than 2,650 normalized PDF text characters or the last line falls short of 90% of page height. Ask the writer for two independent alternatives from the same selected draft. Pass the approved source evidence, job priorities, strategy and approximate addCharacters target to each. Restore omitted technical details and results first, then projects and skills. Verify both against the source. Append both files together, for example --candidate "scratch/a.tex" --candidate "scratch/b.tex". Of the drafts that add content, the helper selects the longest one that fits. If all longer drafts overflow, it sends the longest for trimming. If neither grows, it retains the original. Fix failed candidates reported in warnings. If the source is exhausted before expansion, use --no-more-evidence instead of inventing detail and explain what is missing.
+2. **trim** — Ask for one minimal cut from the selected file. Remove repetition or a weaker detail before cutting an entire entry. Append one candidate and recheck. After 15 unsuccessful trims stop and report the overflow. Never publish an overlong file.
+3. **repair** — The shorten and lengthen lists number work and project bullets from one in document order. For 112–132 characters aim for at most 111, for 133–152 aim for at least 153 when supported. Inspect the rendered lines. A shorter truthful bullet is preferable to filler. Revise only flagged bullets, append one candidate and recheck. After two passes inspect and report remaining flags.
+4. **ready** — Review the selected source, rendered layout, reading order and warnings. Confirm claims and fixed values against the applicant's evidence. For missing glyphs preserve spelling and correct the rendering. Report any check you could not complete.
+
+For a requested edit to one passage, use --focused-edit on a one-page résumé to preserve unrelated content. Letters and explicit multi-page targets use exact page validation without fitting flags. For these documents, fix overflow and recheck manually.
+
+## Publish
+
+Repeat the ready command with all the same files and options, replacing --check with --out "APPLICATION_DIRECTORY" --base-state "STATE" using the state captured before drafting. This rebuilds the selection, verifies it, rechecks the working source under the publish lock and snapshots the exact bytes before replacing the pair. Never copy scratch files over the working source.
 
 ## Failures
 

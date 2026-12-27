@@ -1380,6 +1380,101 @@ var init_history = __esm({
   }
 });
 
+// src/fit.ts
+async function fitResume(initial, { candidates = [], noMoreEvidence }, render) {
+  if (candidates.length > 19 || candidates.some((file) => !file))
+    throw Error("Supply at most 19 nonempty --candidate paths");
+  let selected = initial;
+  let index = 0;
+  let expanded = false;
+  let trims = 0;
+  let repairs = 0;
+  const warnings = [];
+  const sparse = () => selected.characters < 2650 || selected.fillPercent < 90;
+  const attempts = /* @__PURE__ */ new Set([initial.input.toString("utf8")]);
+  async function nextDraft() {
+    const draft = await render(candidates[index++]);
+    const tex = draft.input.toString("utf8");
+    if (attempts.has(tex))
+      throw Error("Supply a distinct revision for each --candidate");
+    attempts.add(tex);
+    return draft;
+  }
+  const result = (action) => ({
+    selected,
+    action,
+    trims,
+    repairs,
+    expanded,
+    warnings,
+    ...action === "expand" && {
+      addCharacters: Math.max(
+        2650,
+        Math.ceil(
+          selected.characters * 90 / Math.max(1, selected.fillPercent)
+        )
+      ) - selected.characters
+    }
+  });
+  while (true) {
+    if (selected.pages > 1) {
+      if (trims === 15)
+        throw Error(
+          "Still over one page after 15 trims. Review the content or agree on a longer target."
+        );
+      if (index === candidates.length) return result("trim");
+      selected = await nextDraft();
+      trims++;
+      continue;
+    }
+    if (!expanded && !noMoreEvidence && sparse()) {
+      if (index === candidates.length) return result("expand");
+      if (index + 2 > candidates.length)
+        throw Error("Supply two independent expansion drafts with --candidate");
+      const alternatives = [];
+      for (const file of candidates.slice(index, index + 2)) {
+        try {
+          const draft = await nextDraft();
+          if (draft.characters > selected.characters) alternatives.push(draft);
+        } catch (error) {
+          warnings.push(
+            file + ": " + (error instanceof Error ? error.message : String(error))
+          );
+        }
+      }
+      if (warnings.length === 2)
+        throw Error("Both expansion drafts failed. " + warnings.join("\n"));
+      expanded = true;
+      alternatives.sort(
+        (a, b) => Number(a.pages > 1) - Number(b.pages > 1) || b.characters - a.characters
+      );
+      selected = alternatives[0] ?? selected;
+      continue;
+    }
+    if (selected.wrapCandidates.length && repairs < 2) {
+      if (index === candidates.length) return result("repair");
+      selected = await nextDraft();
+      repairs++;
+      continue;
+    }
+    if (index !== candidates.length)
+      throw Error(
+        "Unexpected --candidate after fitting completed. Check the draft order."
+      );
+    if (selected.wrapCandidates.length)
+      warnings.push("Review remaining bullet wraps after two repairs.");
+    if (sparse())
+      warnings.push("Sparse resume. Report any remaining evidence gaps.");
+    return result("ready");
+  }
+}
+var init_fit = __esm({
+  "src/fit.ts"() {
+    "use strict";
+    init_matrix();
+  }
+});
+
 // node_modules/pdfjs-dist/build/pdf.mjs
 function setVerbosityLevel(level) {
   if (Number.isInteger(level)) {
@@ -10218,9 +10313,6 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
       destroy(keepHCM = false) {
       }
     };
-    if (isNodeJS) {
-      warn("Please use the `legacy` build in Node.js environments.");
-    }
     NodeFilterFactory = class extends BaseFilterFactory {
     };
     NodeCanvasFactory = class extends BaseCanvasFactory {
@@ -30120,11 +30212,20 @@ async function validatePdf(pdf, pages, expected) {
   });
   try {
     const doc = await task.promise;
-    if (doc.numPages !== pages)
+    if (pages !== void 0 && doc.numPages !== pages)
       throw Error(`Expected ${pages} page(s), found ${doc.numPages}`);
     let text = "";
-    for (let n = 1; n <= pages; n++) {
-      const content = await (await doc.getPage(n)).getTextContent();
+    let fill = 0;
+    for (let n = 1; n <= doc.numPages; n++) {
+      const sheet = await doc.getPage(n);
+      const content = await sheet.getTextContent();
+      if (n === 1) {
+        const [, bottom, , top] = sheet.view;
+        for (const item of content.items) {
+          if ("str" in item && item.str.trim())
+            fill = Math.max(fill, (top - item.transform[5]) / (top - bottom));
+        }
+      }
       const page = content.items.map((i) => "str" in i ? i.str + (i.hasEOL ? "\n" : "") : "").join("");
       if (!page.trim()) throw Error("No text on page " + n);
       text += page + "\n";
@@ -30135,7 +30236,7 @@ async function validatePdf(pdf, pages, expected) {
       if (!hasExpected(nfkc, compact, value))
         throw Error("Missing expected text #" + (i + 1) + " in extracted PDF");
     }
-    return text;
+    return { text, pages: doc.numPages, fill };
   } finally {
     await task.destroy();
   }
@@ -30171,7 +30272,7 @@ __export(document_exports, {
   stripComments: () => stripComments
 });
 import { execFileSync as execFileSync2 } from "node:child_process";
-import { mkdtempSync as mkdtempSync2, writeFileSync as writeFileSync3, readFileSync as readFileSync3, rmSync as rmSync3 } from "node:fs";
+import { mkdtempSync as mkdtempSync2, writeFileSync as writeFileSync4, readFileSync as readFileSync3, rmSync as rmSync3 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join as join4 } from "node:path";
 function checkLog(log) {
@@ -30207,7 +30308,7 @@ function orderOK(tex) {
     (order) => order.filter((s) => sections.includes(s)).join("|") === sections.join("|")
   );
 }
-async function build2(compiler2, source, kind, pages, expected, destination, baseState, onlyCached = false) {
+async function build2(compiler2, source, kind, pages, expected, destination, baseState, onlyCached = false, options = {}) {
   if (!Number.isSafeInteger(pages) || pages < 1 || expected.length < 2)
     throw Error("Supply a positive page target, name and contact");
   let expectedState;
@@ -30218,6 +30319,28 @@ async function build2(compiler2, source, kind, pages, expected, destination, bas
   } else if (baseState !== void 0) {
     throw Error("Use --base-state with --out, not --check");
   }
+  const fitting = kind === "resume" && pages === 1 && !options.focusedEdit;
+  const render = (file2) => compile(
+    compiler2,
+    file2,
+    kind,
+    fitting ? void 0 : pages,
+    expected,
+    onlyCached
+  );
+  const initial = await render(source);
+  const { selected, ...report } = fitting ? await fitResume(initial, options, render) : { selected: initial, action: "ready" };
+  const { input, pdf, source: file, ...stats } = selected;
+  if (!input.equals(readFileSync3(file)))
+    throw Error("Source changed during build. Re-read and retry.");
+  if (destination && report.action !== "ready")
+    throw Error(
+      (stats.pages !== pages ? "Expected " + pages + " page(s), found " + stats.pages + ". " : "") + "Resume needs " + report.action + ". Run --check and follow the fitting instructions before publishing."
+    );
+  const revision = destination && expectedState ? publish(destination, kind, input, pdf, expectedState) : void 0;
+  return { ...stats, ...report, selected: file, revision };
+}
+async function compile(compiler2, source, kind, pages, expected, onlyCached) {
   const input = readFileSync3(source);
   const active = stripComments(input.toString("utf8"));
   if (/\\(?:input(?!\{glyphtounicode\})|include|includegraphics|openin|openout|read|write|special|immediate|directlua)(?![a-zA-Z])/.test(
@@ -30231,7 +30354,7 @@ async function build2(compiler2, source, kind, pages, expected, destination, bas
     throw Error("Use the Rezzy section names and ordering");
   const cwd = mkdtempSync2(join4(tmpdir(), "rezzy-"));
   try {
-    writeFileSync3(join4(cwd, "document.tex"), input);
+    writeFileSync4(join4(cwd, "document.tex"), input);
     try {
       const args = ["--untrusted", "--keep-logs"];
       if (onlyCached) args.push("--only-cached");
@@ -30247,15 +30370,36 @@ async function build2(compiler2, source, kind, pages, expected, destination, bas
     }
     checkLog(readFileSync3(join4(cwd, "document.log"), "utf8"));
     const pdf = readFileSync3(join4(cwd, "document.pdf"));
-    const text = await validatePdf(pdf, pages, expected);
+    const {
+      text,
+      pages: actual,
+      fill
+    } = await validatePdf(pdf, pages, expected);
     if (!input.equals(readFileSync3(source)))
       throw Error("Source changed during build. Re-read and retry.");
-    const bullets = active.split("\\section{Extra Curriculars")[0].matchAll(/\\resumeItem\{([^{}\n]*)\}/g);
-    const wrapCandidates = Array.from(bullets, (m) => m[1]).flatMap(
-      (s, i) => s.length > 111 && s.length < 153 ? [i + 1] : []
+    const bullets = active.split(/\\section\*?\{Extra Curriculars/)[0].matchAll(/\\resumeItem\s*\{((?:\\.|[^{}\\]|\{[^{}]*\})*)\}/g);
+    const lengths = Array.from(
+      bullets,
+      (m) => m[1].replace(/\\[a-zA-Z]+[ ]*|[{}]|\\(?=[%&#_$])/g, "").replace(/\s+/g, " ").trim().length
     );
-    const revision = destination !== void 0 && expectedState !== void 0 ? publish(destination, kind, input, pdf, expectedState) : void 0;
-    return { pages, characters: text.trim().length, wrapCandidates, revision };
+    const wrapCandidates = lengths.flatMap(
+      (n, i) => n > 111 && n < 153 ? [i + 1] : []
+    );
+    const body = text.replace(
+      /^(?:Professional Summary|Education|Experience|Projects|Relevant Skills|Extra Curriculars and Achievements)\s*$/gim,
+      ""
+    ).replace(/[•\s]+/g, " ").trim();
+    return {
+      source,
+      input,
+      pdf,
+      pages: actual,
+      characters: body.length,
+      fillPercent: Math.round(fill * 1e3) / 10,
+      wrapCandidates,
+      shorten: wrapCandidates.filter((i) => lengths[i - 1] <= 132),
+      lengthen: wrapCandidates.filter((i) => lengths[i - 1] > 132)
+    };
   } finally {
     rmSync3(cwd, { recursive: true, force: true });
   }
@@ -30265,12 +30409,14 @@ var init_document = __esm({
     "use strict";
     init_matrix();
     init_history();
+    init_fit();
     init_pdf2();
   }
 });
 
 // src/run.ts
 init_matrix();
+import { readFileSync as readFileSync4 } from "node:fs";
 import { parseArgs } from "node:util";
 
 // src/compiler.ts
@@ -30394,7 +30540,7 @@ init_matrix();
 import { createHash as createHash3 } from "node:crypto";
 import { homedir as homedir2 } from "node:os";
 import { join as join3, isAbsolute as isAbsolute2 } from "node:path";
-import { readFileSync as readFileSync2, existsSync as existsSync3, mkdirSync as mkdirSync3 } from "node:fs";
+import { readFileSync as readFileSync2, existsSync as existsSync3, mkdirSync as mkdirSync3, writeFileSync as writeFileSync3 } from "node:fs";
 function workspace(home = homedir2()) {
   const config = join3(home, ".rezzy", "config.toml");
   if (!existsSync3(config)) return join3(home, "rezzy");
@@ -30410,6 +30556,25 @@ function workspace(home = homedir2()) {
       "Use a quoted absolute workspace path or ~/folder in config.toml"
     );
   return value;
+}
+function createProfileNote(root, name, content) {
+  const notes = [
+    "overview.md",
+    "experience.md",
+    "education.md",
+    "projects.md",
+    "skills.md",
+    "preferences.md",
+    "decisions.md"
+  ];
+  if (!notes.includes(name))
+    throw Error(`Choose a profile note from ${notes.join(", ")}`);
+  if (!content.trim()) throw Error("Provide non-empty Markdown on stdin.");
+  const dir = join3(root, "profile");
+  mkdirSync3(dir, { recursive: true, mode: 448 });
+  const file = join3(dir, name);
+  writeFileSync3(file, content, { flag: "wx", mode: 384 });
+  return file;
 }
 function slug(value, label = "company or role") {
   const result = value.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
@@ -30457,11 +30622,15 @@ async function run() {
       compiler: { type: "boolean" },
       "only-cached": { type: "boolean" },
       workspace: { type: "boolean" },
+      "create-note": { type: "string" },
       company: { type: "string" },
       role: { type: "string" },
       id: { type: "string" },
       state: { type: "string" },
       source: { type: "string" },
+      candidate: { type: "string", multiple: true },
+      "no-more-evidence": { type: "boolean" },
+      "focused-edit": { type: "boolean" },
       kind: { type: "string" },
       pages: { type: "string" },
       expect: { type: "string", multiple: true },
@@ -30470,10 +30639,23 @@ async function run() {
       check: { type: "boolean" }
     }
   });
+  if ((a.candidate || a["no-more-evidence"] || a["focused-edit"]) && (!a.source || a.kind !== "resume" || Number(a.pages ?? 1) !== 1 || a["focused-edit"] && (a.candidate || a["no-more-evidence"])))
+    throw Error(
+      "Use fitting options only on a one-page resume. Use --focused-edit alone for a targeted edit."
+    );
   if (a.setup || a.compiler) {
     if (Object.keys(a).length !== 1)
       throw Error("Run --compiler or --setup separately from other options.");
     return compiler(Boolean(a.setup));
+  }
+  if (a["create-note"] !== void 0) {
+    if (Object.keys(a).length !== 1 || process.stdin.isTTY)
+      throw Error("Run --create-note NAME.md alone with Markdown on stdin.");
+    return createProfileNote(
+      workspace(),
+      a["create-note"],
+      readFileSync4(0, "utf8")
+    );
   }
   if (a.workspace) return workspace();
   if (a.company && a.role)
@@ -30499,7 +30681,12 @@ async function run() {
     a.expect ?? [],
     a.out,
     a["base-state"],
-    a["only-cached"]
+    a["only-cached"],
+    {
+      candidates: a.candidate,
+      noMoreEvidence: a["no-more-evidence"],
+      focusedEdit: a["focused-edit"]
+    }
   );
 }
 run().then((result) => console.log(result)).catch((err) => {

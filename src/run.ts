@@ -1,7 +1,8 @@
+import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { compiler } from "./compiler.ts";
 import { assertSourceState, sourceState } from "./history.ts";
-import { application, workspace } from "./workspace.ts";
+import { application, createProfileNote, workspace } from "./workspace.ts";
 
 async function run() {
   const { values: a } = parseArgs({
@@ -10,11 +11,15 @@ async function run() {
       compiler: { type: "boolean" },
       "only-cached": { type: "boolean" },
       workspace: { type: "boolean" },
+      "create-note": { type: "string" },
       company: { type: "string" },
       role: { type: "string" },
       id: { type: "string" },
       state: { type: "string" },
       source: { type: "string" },
+      candidate: { type: "string", multiple: true },
+      "no-more-evidence": { type: "boolean" },
+      "focused-edit": { type: "boolean" },
       kind: { type: "string" },
       pages: { type: "string" },
       expect: { type: "string", multiple: true },
@@ -23,10 +28,29 @@ async function run() {
       check: { type: "boolean" },
     },
   });
+  if (
+    (a.candidate || a["no-more-evidence"] || a["focused-edit"]) &&
+    (!a.source ||
+      a.kind !== "resume" ||
+      Number(a.pages ?? 1) !== 1 ||
+      (a["focused-edit"] && (a.candidate || a["no-more-evidence"])))
+  )
+    throw Error(
+      "Use fitting options only on a one-page resume. Use --focused-edit alone for a targeted edit.",
+    );
   if (a.setup || a.compiler) {
     if (Object.keys(a).length !== 1)
       throw Error("Run --compiler or --setup separately from other options.");
     return compiler(Boolean(a.setup));
+  }
+  if (a["create-note"] !== undefined) {
+    if (Object.keys(a).length !== 1 || process.stdin.isTTY)
+      throw Error("Run --create-note NAME.md alone with Markdown on stdin.");
+    return createProfileNote(
+      workspace(),
+      a["create-note"],
+      readFileSync(0, "utf8"),
+    );
   }
   if (a.workspace) return workspace();
   if (a.company && a.role)
@@ -65,6 +89,11 @@ async function run() {
     a.out,
     a["base-state"],
     a["only-cached"],
+    {
+      candidates: a.candidate,
+      noMoreEvidence: a["no-more-evidence"],
+      focusedEdit: a["focused-edit"],
+    },
   );
 }
 run()

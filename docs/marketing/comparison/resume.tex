@@ -1,0 +1,86 @@
+\documentclass[letterpaper,11pt]{article}
+\usepackage{textcomp}
+\usepackage[empty]{fullpage}
+\usepackage{titlesec}
+\usepackage[usenames,dvipsnames]{color}
+\usepackage{enumitem}
+\usepackage[hidelinks,pdfnewwindow=true]{hyperref}
+\usepackage{fancyhdr}
+\usepackage[english]{babel}
+\ifdefined\pdfgentounicode\input{glyphtounicode}\pdfgentounicode=1\fi
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot{}
+\setlength{\footskip}{4.08003pt}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+\addtolength{\oddsidemargin}{-0.75in}
+\addtolength{\evensidemargin}{-0.75in}
+\addtolength{\textwidth}{1.5in}
+\addtolength{\topmargin}{-0.75in}
+\addtolength{\textheight}{1.5in}
+\urlstyle{same}
+\raggedbottom
+\raggedright
+\setlength{\tabcolsep}{0in}
+\titleformat{\section}{\vspace{-4pt}\scshape\raggedright\large}{}{0em}{}[\color{black}\titlerule \vspace{-5pt}]
+\newcommand{\resumeItem}[1]{\item\small{#1}\vspace{-2pt}}
+\newcommand{\resumeSubheading}[4]{\vspace{-2pt}\item\begin{tabular*}{0.97\textwidth}[t]{l@{\extracolsep{\fill}}r}\textbf{#1} & #2 \\\textit{\small#3} & \textit{\small #4} \\ \end{tabular*}\vspace{-7pt}}
+\newcommand{\resumeProjectHeadingNoDate}[1]{\item{\small #1}\vspace{-7pt}}
+\renewcommand\labelitemii{$\vcenter{\hbox{\tiny$\bullet$}}$}
+\newcommand{\resumeSubHeadingListStart}{\begin{itemize}[leftmargin=0.15in, label={}]}
+\newcommand{\resumeSubHeadingListEnd}{\end{itemize}}
+\newcommand{\resumeItemListStart}{\begin{itemize}}
+\newcommand{\resumeItemListEnd}{\end{itemize}\vspace{-5pt}}
+\newcommand{\resumeItemListStartTight}{\begin{itemize}[parsep=0pt,topsep=0pt,itemsep=9pt]}
+\newcommand{\resumeItemListEndTight}{\end{itemize}\vspace{-5pt}}
+\begin{document}
+\begin{center}
+  \textbf{\Huge \scshape Sam Rivera} \\ \vspace{1pt}
+  \small Kitchener, ON $|$ \href{mailto:sam.rivera@example.com}{\underline{sam.rivera@example.com}}
+\end{center}
+\section{Experience}
+\resumeSubHeadingListStart
+\resumeSubheading{Backend Developer}{May 2024 -- Present}{Mapleline Logistics}{}
+\resumeItemListStart
+\resumeItem{Led a cross-functional team that built and deployed a mock service for carrier APIs so developers could test how shipping integrations handled failures from external carriers.}
+\resumeItem{Saved examples of carrier timeouts and rejected shipments as reusable test cases. Developers could replay the same failures across integration tests, reducing development time.}
+\resumeItem{Implemented request tracing across shipping services so developers investigating production incidents could follow a failed request across service boundaries and identify the root cause.}
+\resumeItem{Organized department-wide workshops on writing tests and debugging failed builds with generative AI, helping developers adopt the tools and improve productivity.}
+\resumeItemListEnd
+\resumeSubheading{Applied AI Intern}{September 2023 -- December 2023}{Quarry Lane Analytics}{}
+\resumeItemListStart
+\resumeItem{Led four researchers in designing a retrieval-augmented generation (RAG) pipeline for product manuals, evaluating both the quality of the answers and the time it took to return them.}
+\resumeItem{Built a question-answering system for product manuals that returned answers in near real time, with response times comparable to those of leading chatbots.}
+\resumeItem{Tested different settings for the RAG pipeline and compared the answers it generated for questions about product manuals. Tuning the pipeline improved answer quality by 28\%.}
+\resumeItemListEnd
+\resumeSubheading{Software Engineering Co-op}{January 2023 -- April 2023}{Cedarwick Payments}{}
+\resumeItemListStart
+\resumeItem{Built prototypes that showed developers how to use prompts in their development workflow. The team adopted the approach more widely and improved developer productivity by 32\%.}
+\resumeItem{Contributed to both the frontend and backend of a merchant payments dashboard, building features that met the company's security requirements and internal policies.}
+\resumeItem{Used Splunk and Dynatrace to monitor production services, giving the support team more visibility into service failures and helping them resolve incidents faster.}
+\resumeItemListEnd
+\resumeSubHeadingListEnd
+\section{Education}
+\resumeSubHeadingListStart
+\resumeSubheading{Bachelor of Computer Science}{2019 -- 2024}{University of Waterloo}{}
+\resumeSubHeadingListEnd
+\begin{itemize}[leftmargin=0.15in,label={},itemsep=0pt,parsep=0pt,topsep=0pt]
+\item\small{Relevant Coursework: Operating Systems, Database Systems, Distributed Systems, Algorithms}
+\end{itemize}
+\section{Relevant Skills}
+\begin{itemize}[leftmargin=0.15in,label={},noitemsep]
+\small{\item{\textbf{Languages}{: Python, JavaScript, Java, C++, C}}
+\item{\textbf{AI}{: Retrieval-augmented generation, prompt-based development}}
+\item{\textbf{Web}{: React, Angular, FastAPI, NestJS, Spring Boot, Spring, GraphQL}}
+\item{\textbf{Databases}{: SQL (PostgreSQL, MySQL, Oracle), MongoDB, Redis}}
+\item{\textbf{Cloud \& DevOps}{: AWS, Azure, Docker, Kubernetes, GitHub Actions, Jenkins}}
+\item{\textbf{Observability}{: Splunk, Dynatrace, request tracing}}}
+\end{itemize}
+\section{Extra Curriculars and Achievements}
+\resumeItemListStartTight
+\resumeItem{Won a university hackathon with a campus navigation app. Won a second hackathon with a tool that helps students find available study spaces.}
+\resumeItem{Earned two Microsoft certifications covering cloud services and artificial intelligence on Azure: Azure Fundamentals (AZ-900) and Azure AI Fundamentals (AI-900).}
+\resumeItem{Completed Harvard's CS50: Introduction to Computer Science, covering programming, algorithms, data structures and software development.}
+\resumeItemListEndTight
+\end{document}

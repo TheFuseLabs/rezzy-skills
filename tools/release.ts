@@ -92,7 +92,7 @@ export function packageRelease(root: string, output: string) {
   ]);
   for (const plugin of plugins) {
     const paths = [`.${plugin}-plugin/plugin.json`, "skills/rezzy", "LICENSE"];
-    if (plugin !== "codex") paths.push("agents");
+    paths.push(plugin === "codex" ? "assets" : "agents");
     archive(`rezzy-${plugin}`, ["HEAD", "--", ...paths]);
   }
   writeFileSync(join(output, "SHA256SUMS"), sums.join(""));

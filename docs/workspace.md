@@ -1,6 +1,6 @@
 # Managing your Rezzy files
 
-Rezzy automatically maintains career notes in `~/rezzy/profile/`. Say “don't save career memory” for a one-off request.
+Installing Rezzy creates no personal workspace. As you write an application, Rezzy creates individual Markdown notes in `~/rezzy/profile/` only when it has confirmed details to save. Say “don't save career memory” for a one-off request.
 
 Critique-only reviews are read-only by default. An application for a friend stays separate from your career memory.
 

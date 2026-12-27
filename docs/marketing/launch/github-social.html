@@ -1,58 +1,41 @@
 <!doctype html>
 <meta charset="utf-8">
-<title>Rezzy — The go-to résumé skill for engineers</title>
+<title>Rezzy Skills — Engineering résumés and cover letters</title>
 <link rel="stylesheet" href="../terminal/terminal.css">
 <style>
-main{width:1280px;height:640px;font-family:Google,sans-serif;background:#050708}
-.hero{position:relative;height:481px;padding:50px 69px;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse 46% 113% at 81% 88%,#14b68b,#053329 58%,transparent)}
-.hero:before{content:'';position:absolute;inset:0;background:radial-gradient(#7affdf55 1px,transparent 1.3px) 0 0/16px 16px;mask-image:linear-gradient(90deg,transparent 24%,black 63%);z-index:-1}
-.pixels{top:-52px;transform:scaleX(1.15);transform-origin:right}
-header{display:flex;align-items:center;gap:15px;font:600 84px/1 Google;letter-spacing:-.025em}
-header img{width:80px}
-h1{font:500 57px/1.07 Google;letter-spacing:-.04em;margin:34px 0 0}
-.label{font:600 18px Mono;letter-spacing:.04em;text-transform:uppercase;color:#b8d8ce;margin:34px 0 14px}
-strong{font-weight:inherit;color:#68edbd}
-.agents{display:flex;align-items:center;gap:32px}
-.agents img{width:57px;height:57px;object-fit:contain}
+main{width:1280px;height:440px;padding:62px 68px;background:radial-gradient(ellipse 48% 135% at 83% 95%,#12886c,#07362c 55%,transparent),#060909}
+.pixels{top:-90px;opacity:.46}
+header{display:flex;align-items:center;gap:15px;font:600 80px/1 Google;letter-spacing:-.035em}
+header img{width:76px}
+h1{font:450 37px/1.18 Google;letter-spacing:-.025em;margin:31px 0 39px}
+strong{font-weight:500;color:#68edbd}
+.agents{display:flex;align-items:center;gap:21px;font:500 21px Mono;color:#b8d8ce}
+.agents img{width:49px;height:49px;object-fit:contain}
 .agents img:nth-of-type(4){filter:invert(1)}
-.agents b{font:600 39px Mono;margin-right:-9px}
-.paper{position:absolute;width:427px;border-radius:4px;box-shadow:0 12px 52px #001811aa,0 2px 6px #0004}
-.letter{top:61px;left:787px;transform:rotate(10deg);filter:brightness(.89)}
-.resume{top:56px;left:705px;transform:rotate(-5deg)}
-footer{height:159px;position:relative;text-align:center;border-top:1px solid #21342e;box-shadow:0 -12px 32px #0016124d;background:#090e0e;padding-top:23px;color:#c1d0cc;font:400 24px/1.2 Google;letter-spacing:-.017em}
-footer b{font-weight:600}
-.companies{display:flex;align-items:center;justify-content:space-between;margin:25px 100px 0}
-.companies img{height:36px;filter:brightness(0) invert(1);opacity:.78}
-.companies img:nth-child(3){height:46px}
-.companies img:nth-child(4){height:43px}
-.companies img:nth-child(5){height:27px}
-.companies img:nth-child(6){height:34px}
+.paper{position:absolute;width:422px;border-radius:5px;box-shadow:0 14px 55px #00181199;background:white}
+.letter{top:72px;right:82px;transform:rotate(10deg);filter:brightness(.9)}
+.resume{top:57px;right:142px;transform:rotate(-5deg)}
+@media (min-height: 640px){
+  main{height:640px;padding-top:157px}
+  .pixels{top:0}
+  .paper{width:445px}
+  .resume{top:91px;right:135px}
+  .letter{top:104px;right:70px}
+}
 </style>
 <main>
-<section class="hero">
 <div class="pixels"></div>
-<header><img src="../brand/rezzy-logo.svg" alt="">Rezzy</header>
-<h1>The go-to <strong>résumé skill</strong><br>for engineers.</h1>
-<div class="label">Free and open source</div>
-<div class="agents"><b>❯</b>
+<header><img src="../brand/rezzy-logo.svg" alt="">Rezzy Skills</header>
+<h1>Hiring insights from <strong>50+ recruiters</strong>,<br>now in your AI agent.</h1>
+<div class="agents">Works with
 <img src="agents/claude_code.png" alt="Claude Code">
 <img src="agents/codex.png" alt="Codex">
 <img src="agents/gemini_cli.png" alt="Gemini CLI">
 <img src="agents/opencode.png" alt="OpenCode">
 <img src="agents/antigravity.png" alt="Antigravity">
++ more
 </div>
-<img class="paper letter" src="../terminal/pages/cover-letter.png" alt="Fictional cover letter">
-<img class="paper resume" src="../terminal/pages/resume.png" alt="Fictional engineering résumé">
-</section>
-<footer>Built on insights from <b>50+ recruiters and hiring managers</b> at
-<div class="companies">
-<img src="companies/google.png" alt="Google">
-<img src="companies/amazon.png" alt="Amazon">
-<img src="companies/cisco.svg" alt="Cisco">
-<img src="companies/datadog.png" alt="Datadog">
-<img src="companies/deloitte.png" alt="Deloitte">
-<img src="companies/splunk.png" alt="Splunk">
-</div>
-</footer>
+<img class="paper letter" src="john-doe-cover-letter.png" alt="John Doe’s sample cover letter">
+<img class="paper resume" src="john-doe-resume.png" alt="John Doe’s sample résumé">
 </main>
 <script src="../terminal/pixels.js"></script>

@@ -138,6 +138,52 @@ test("build is deterministic, preserves unknown files, enforces symlink safety a
   expectBuildError(/Invalid path in build manifest/);
 });
 
+test("only explicit note creation initializes career memory", () => {
+  const home = scratch();
+  const run = (args: string[], input = "") =>
+    execFileSync(
+      process.execPath,
+      [resolve("skills/rezzy/scripts/build.mjs"), ...args],
+      {
+        env: { ...process.env, HOME: home, USERPROFILE: home },
+        encoding: "utf8",
+        stdio: "pipe",
+        input,
+      },
+    ).trim();
+  const root = run(["--workspace"]);
+  expect(root).toBe(join(home, "rezzy"));
+  expect(existsSync(root)).toBe(false);
+  mkdirSync(join(home, ".rezzy"));
+  writeFileSync(
+    join(home, ".rezzy", "config.toml"),
+    'workspace = "~/Career notes"',
+  );
+  const profile = join(home, "Career notes", "profile");
+  run(["--company", "Acme", "--role", "Engineer"]);
+  const args = ["--create-note", "overview.md"];
+  const note = "# Erin Patel\n";
+  expect(() => run([...args, "--workspace"], note)).toThrow(/alone/);
+  expect(() => run(["--create-note", "../other.md"], note)).toThrow(/Choose/);
+  expect(() => run(args, "  ")).toThrow(/non-empty/);
+  expect(existsSync(profile)).toBe(false);
+  const file = run(args, note);
+  expect(file).toBe(join(profile, "overview.md"));
+  expect(readdirSync(profile)).toEqual(["overview.md"]);
+  expect(() => run(args, "replacement")).toThrow(/EEXIST/);
+  expect(read(file)).toBe(note);
+  const guide = read("skills/rezzy/references/workspace.md");
+  for (const [, name] of guide.matchAll(/^\| (\w+\.md)\s*\|/gm)) {
+    if (name !== "overview.md")
+      expect(run(["--create-note", name], note)).toBe(join(profile, name));
+  }
+  if (process.platform !== "win32") {
+    expect(lstatSync(profile).mode & 0o077).toBe(0);
+    expect(lstatSync(file).mode & 0o077).toBe(0);
+  }
+  expect(existsSync(root)).toBe(false);
+});
+
 test("workspace stays private and allocates distinct openings", () => {
   const home = scratch();
   expect(workspace(home)).toBe(join(home, "rezzy"));
