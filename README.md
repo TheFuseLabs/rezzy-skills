@@ -3,11 +3,12 @@
 <p align="center">
   <a href="#install"><strong>Install</strong></a> ·
   <a href="#first-application">First application</a> ·
+  <a href="#how-rezzy-works">How it works</a> ·
   <a href="#your-files-and-privacy">Privacy</a> ·
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
-**Rezzy helps you write and review engineering résumés and cover letters with your AI agent.** Share a job posting and your project notes to get a tailored draft, editable LaTeX and a checked PDF.
+**Rezzy helps your AI agent write and review engineering résumés and cover letters.** Give it a job posting and your résumé or project notes. It picks the experience that best fits the role, checks claims against your notes and gives you a PDF and editable LaTeX.
 
 ## Install
 
@@ -63,7 +64,13 @@ Or start smaller.
 - “Use Rezzy to draft my first résumé from these projects.”
 - “Use Rezzy to review my résumé against this posting. What should I fix first?”
 
-See a fictional application for Maya Chen. [Résumé (PDF)](docs/marketing/terminal/pages/resume.pdf) · [Cover letter (PDF)](docs/marketing/terminal/pages/cover-letter.pdf)
+Full documents default to one page. Your agent needs permission to run commands to [build the PDF](skills/rezzy/references/rendering.md). Rezzy asks before installing missing tools privately (Node.js and Tectonic). Compilation can download TeX packages and fonts. Ask for an offline build to use cached resources only, or text only to skip compilation.
+
+## How Rezzy works
+
+1. **Find the strongest match.** Rezzy identifies the two or three responsibilities that matter most in the posting and looks for examples in your work, coursework and projects.
+2. **Check what you contributed.** If your notes say “our team built a drone,” Rezzy can ask which part you designed or tested. It checks numbers, dates and claims of ownership against your source material.
+3. **Write each document for its purpose.** The résumé leads with the most relevant work. The cover letter explains one decision behind it. Rezzy compiles each PDF and checks page count and extracted text.
 
 ### Example bullet rewrite (fictional)
 
@@ -75,15 +82,21 @@ See a fictional application for Maya Chen. [Résumé (PDF)](docs/marketing/termi
 
 Only include numbers you measured.
 
-Full documents default to one page. Your agent needs permission to run commands to [build the PDF](skills/rezzy/references/rendering.md). Rezzy asks before installing missing tools privately (Node.js and Tectonic). Compilation can download TeX packages and fonts. Ask for an offline build to use cached resources only, or text only to skip compilation.
+### Sample application
+
+See how the two documents work together in this fictional application for Maya Chen.
+
+| [Résumé (PDF)](docs/marketing/terminal/pages/resume.pdf)                                                                                     | [Cover letter (PDF)](docs/marketing/terminal/pages/cover-letter.pdf)                                                                                                            |
+| -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [![Maya Chen’s résumé showing her transit routing work](docs/marketing/terminal/pages/resume.png)](docs/marketing/terminal/pages/resume.pdf) | [![Maya’s letter about keeping route results accurate during station closures](docs/marketing/terminal/pages/cover-letter.png)](docs/marketing/terminal/pages/cover-letter.pdf) |
 
 ## Your files and privacy
 
-Every finished résumé and cover letter is saved directly on your device under `~/rezzy/applications/` as a ready-to-upload PDF (`resume.pdf`, `cover-letter.pdf`) alongside its editable LaTeX source (`.tex`) and prior revisions in `history/`, so you can open, download, edit or delete them anytime.
+Rezzy saves PDFs and editable LaTeX under `~/rezzy/applications/` on the machine running your agent. Earlier versions stay in `history/`.
 
-Career notes stay as lightweight Markdown files in `~/rezzy/profile/` without duplicating your original uploads. To change the workspace folder, set `workspace = "~/Documents/rezzy"` in `~/.rezzy/config.toml`. Say “don’t save career memory” for a one-off request. Reviews are read-only by default. [Manage your files and workspace](docs/workspace.md).
+For your next application, Rezzy can reuse confirmed details from Markdown notes in `~/rezzy/profile/` without copying your original uploads. To change the workspace folder, set `workspace = "~/Documents/rezzy"` in `~/.rezzy/config.toml`. Say “don’t save career memory” for a one-off request. Reviews are read-only by default. [Manage your files and workspace](docs/workspace.md).
 
-Files live wherever your agent runs, which may be remote. Your model provider may process your content and charge for usage. Rezzy requires no separate account or API key and never submits applications.
+If your agent runs remotely, your files stay on that remote machine. Your model provider may process your content and charge for usage. Rezzy requires no separate account or API key and never submits applications.
 
 ## About Rezzy
 

@@ -2,13 +2,27 @@
   "name": "rezzy",
   "version": "0.1.0",
   "description": "Write, tailor and review engineering résumés and cover letters.",
-  "author": { "name": "TheFuseLabs" },
+  "author": {
+    "name": "TheFuseLabs"
+  },
   "license": "MIT",
   "skills": "./skills/",
   "interface": {
     "displayName": "Rezzy",
-    "shortDescription": "Tailor engineering résumés and cover letters",
+    "shortDescription": "Engineering résumés",
+    "longDescription": "Turn project notes and a job posting into a tailored engineering résumé and cover letter. Rezzy asks about missing details, reviews your draft and gives you editable LaTeX. Building a PDF requires permission to run Node.js and Tectonic locally.",
     "category": "Productivity",
-    "defaultPrompt": ["Tailor my résumé and cover letter to this posting."]
+    "capabilities": [],
+    "websiteURL": "https://github.com/TheFuseLabs/rezzy-skills",
+    "supportURL": "https://github.com/TheFuseLabs/rezzy-skills/issues",
+    "brandColor": "#1db38a",
+    "brandColorDark": "#1db38a",
+    "logo": "./assets/logo.svg",
+    "composerIcon": "./assets/composer.svg",
+    "defaultPrompt": [
+      "Tailor my résumé to this job posting and explain what you changed.",
+      "Review my résumé and show me which bullets need stronger evidence.",
+      "Draft a cover letter using my project notes and this job posting."
+    ]
   }
 }
