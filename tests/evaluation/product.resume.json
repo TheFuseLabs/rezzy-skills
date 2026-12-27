@@ -1,0 +1,94 @@
+{
+  "section_order": ["relevant_experience", "projects", "education", "skills"],
+  "resume_content": {
+    "header": {
+      "name": "Morgan Chen",
+      "location": "Toronto, ON",
+      "email": "morgan@example.org",
+      "phone": null,
+      "links": [
+        {
+          "display_name": "github.com/example-morgan",
+          "url": "https://github.com/example-morgan"
+        }
+      ]
+    },
+    "professional_summary": null,
+    "education": [
+      {
+        "program_name": "BSc Computer Science",
+        "institution": "Lakeview College",
+        "location": "Toronto, ON",
+        "start_date": null,
+        "end_date": "May 2020",
+        "gpa": "3.7/4.0",
+        "relevant_coursework": null
+      }
+    ],
+    "relevant_experience": [
+      {
+        "position_title": "Product Engineer",
+        "company_name": "Cedar Freight",
+        "start_date": "2023-06",
+        "end_date": "Present",
+        "bullet_points": [
+          "Built a shipment tracking API in TypeScript and Node.js, then indexed active loads in PostgreSQL to cut p95 latency from 840 ms to 260 ms on the same production trace.",
+          "Prevented duplicate deliveries on carrier webhook retries by keying inserts on carrier and event ID, with a replay test for events arriving out of order.",
+          "Mapped shipment exceptions with dispatchers and built a React timeline that paired each event with its source and timestamp so support could trace disputed handoffs back to the raw scan.",
+          "Moved label generation to Amazon SQS workers with bounded retries and a dead letter queue, then charted queue age and failure counts in Grafana and wrote the recovery guide for on-call engineers.",
+          "Wrote OpenAPI examples and built a carrier sandbox with signed webhook samples and simulated retries so partners could test their handlers before sending live shipments.",
+          "Built a Python replay tool that masked street addresses in staging fixtures and used it to reproduce an out-of-order scan that moved delivered shipments back to in transit.",
+          "Gave support a React tool to replay failed label requests after correcting addresses, recording each replay against the original shipment for an audit trail."
+        ]
+      },
+      {
+        "position_title": "Software Developer",
+        "company_name": "Glass Rail",
+        "start_date": "2020-07",
+        "end_date": "2023-05",
+        "bullet_points": [
+          "Wrote SQL queries to reconcile transfer records during migration, uncovered 19 missing transfers and worked with the operations team to resolve each discrepancy.",
+          "Traced a race between invoice generation and cancellations and locked the order row before issuing a charge.",
+          "Built a Python CSV importer that checked station codes before committing a batch and flagged invalid rows so operators could correct the file before uploading it again.",
+          "Split a nightly job by region so operators could retry one region independently.",
+          "Built React filters that preserved selections in the URL so investigators could share the same view.",
+          "Added integration tests against PostgreSQL in Docker and ran them in GitHub Actions.",
+          "Built a React reconciliation dashboard with a CSV export so the finance team could review unmatched charges before closing the books at the end of each month."
+        ]
+      }
+    ],
+    "projects": [
+      {
+        "name": "Parcel Bench",
+        "link": "https://example.org/bench",
+        "skills": ["TypeScript"],
+        "bullet_points": [
+          "Built a CLI to replay identical fixtures across tracking providers and compare normalized event timelines.",
+          "Stubbed the clock to separate provider differences from timestamp noise across runs.",
+          "Documented exit codes and JSON output so CI jobs could consume the comparison results."
+        ]
+      }
+    ],
+    "skills": {
+      "Languages": ["TypeScript", "Python", "SQL"],
+      "Web": ["React", "Node.js"],
+      "APIs": ["REST", "OpenAPI"],
+      "Data & Messaging": ["PostgreSQL", "Amazon SQS"],
+      "Cloud & Containers": ["AWS", "Docker"],
+      "Monitoring": ["Grafana"],
+      "Testing": ["Jest"],
+      "Delivery": ["GitHub Actions", "Git"]
+    },
+    "skills_order": [
+      "Languages",
+      "Web",
+      "APIs",
+      "Data & Messaging",
+      "Cloud & Containers",
+      "Monitoring",
+      "Testing",
+      "Delivery"
+    ],
+    "extra_curriculars_and_achievements": null
+  }
+}

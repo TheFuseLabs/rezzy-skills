@@ -142,6 +142,8 @@ For a separate build root, install its dependencies in that root first.
 - For behaviour changes, add or update tests in `tests/` and run `pnpm test`.
   For bug fixes, include a test that reproduces the bug.
 - For layout changes, inspect both the generated TeX and the compiled PDF.
+  Use the [fictional evaluation cases](tests/evaluation/README.md) to compare
+  résumé writing and rendering with the local backend.
 
 ## Send a pull request
 

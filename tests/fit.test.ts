@@ -96,3 +96,47 @@ test("bound retries, reject repeated inputs and never accept overflow", async ()
   );
   await expect(fit(draft("done"), thin)).rejects.toThrow(/Unexpected/);
 });
+
+test("structured drafts prioritize content length and retain the original if expansions fail", async () => {
+  const fixed = { title: "Engineer" };
+  const low = { ...draft("short page", 2650, 1, 70), fixed };
+  expect(await fit(low)).toMatchObject({
+    action: "ready",
+    warnings: [expect.stringMatching(/Sparse/)],
+  });
+  const short = { ...draft("short content", 2649, 2, 70), fixed };
+  expect(await fit(short)).toMatchObject({
+    action: "expand",
+    addCharacters: 1,
+  });
+  const changed = { ...low, fixed: { title: "Lead" } };
+  expect(await fit(short, changed, draft("bad"))).toMatchObject({
+    selected: short,
+    action: "trim",
+    warnings: [expect.any(String), expect.any(String)],
+  });
+  await expect(fit({ ...low, pages: 2 }, changed)).rejects.toThrow(/header/);
+});
+
+test("structured repair requires fewer violations and the content floor", async () => {
+  const make = (id: string, n: number, flags: number[]) => ({
+    ...draft(id, n, 1, 92, flags),
+    fixed: {},
+  });
+  const base = make("base", 2800, [1, 2]);
+  const good = make("good", 2650, []);
+  expect(
+    (await fit(base, make("same", 3000, [2, 3]), make("short", 2649, [])))
+      .selected,
+  ).toBe(base);
+  expect(await fit(base, draft("invalid"), good)).toMatchObject({
+    selected: good,
+    repairs: 2,
+    warnings: [expect.stringMatching(/header/)],
+  });
+  expect(await fit(base, good)).toMatchObject({
+    selected: good,
+    repairs: 1,
+    action: "ready",
+  });
+});

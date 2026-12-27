@@ -1,0 +1,16 @@
+{
+  "job": "Harbour Dispatch seeks a product engineer to build reliable shipment APIs and customer tools. Own delivery from discovery through monitoring. Show experience with TypeScript, SQL, React, asynchronous processing and production incidents. Developer documentation is a plus.",
+  "profile": "Morgan Chen, Toronto, ON, morgan@example.org, github.com/example-morgan. BSc Computer Science, Lakeview College, Toronto, ON, graduated May 2020, GPA 3.7/4.0. Product Engineer at Cedar Freight from June 2023 to present. I built the TypeScript/Node.js tracking API with PostgreSQL, indexed active loads and measured p95 falling from 840 to 260 ms on the same production trace. Carrier webhook retries duplicated deliveries. I keyed inserts on carrier and event ID and wrote a replay test for reordered events. With dispatchers I mapped exceptions, built the React timeline with event sources and timestamps, then added a link to the raw scan so support could check disputed handoffs. I moved label generation to SQS workers, added bounded retries and a dead letter queue, instrumented queue age and failure counts in Grafana and wrote the on-call recovery guide. Wrote OpenAPI examples and a runnable sandbox for carrier onboarding. Built a Python replay tool for staging, masking street addresses before saving fixtures. At Glass Rail, Software Developer July 2020 through May 2023, I built a Python CSV importer that validated station codes before committing batches, wrote SQL reconciliation queries that uncovered 19 missing transfers during migration, and paired with operations to resolve them. I split a nightly job by region for independent retries and built React filters that kept selections in the URL for shared investigations. I added integration tests against PostgreSQL in Docker with GitHub Actions and traced a race between invoice generation and cancellations, locking the order row before issuing a charge. Independent project Parcel Bench at https://example.org/bench, built a TypeScript CLI to compare tracking providers using identical fixtures and diff normalized event timelines, documented exit codes and JSON output for CI. Other verified tools from work include Git, AWS, Jest and REST. Correction: The API change affected p95, not average latency. At Cedar, the sandbox included signed webhook samples and simulated retry sequences. Partners could test handlers before sending live shipments. I also built a React tool that let support replay failed label requests after fixing addresses, with an audit record linking each replay to the original shipment. I used the Python fixtures to reproduce an out-of-order scan that reset delivered shipments to in transit. At Glass Rail I built a reconciliation dashboard in React with a CSV export for finance to review unmatched charges before month-end close. The importer reported invalid station codes by row and allowed operators to correct files before reupload. In Parcel Bench I implemented a clock stub so test runs shared timestamps and could separate provider differences from timing noise.",
+  "expected": [
+    "Morgan Chen",
+    "morgan@example.org",
+    "Cedar Freight",
+    "Glass Rail",
+    "Lakeview College",
+    "GPA: 3.7/4.0",
+    "840",
+    "260",
+    "19",
+    "Parcel Bench"
+  ]
+}
