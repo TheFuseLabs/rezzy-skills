@@ -15,6 +15,7 @@ import {
 } from "../src/schemas.mjs";
 import * as instructions from "../agents/resume/instructions.ts";
 import * as additional from "../agents/resume/additional.ts";
+import tenseDeltas from "./fixtures/resume-tense-deltas.json" with { type: "json" };
 import {
   bulletLineViolations,
   mergeStrategyAndDraft,
@@ -281,6 +282,97 @@ for (const name of ["product", "student"]) {
   );
 }
 
+// Only these exact edits intentionally differ from backend baseline 2ceaa69.
+// Require each old span exactly once so upstream changes cannot silently disappear.
+function withTenseDelta(name: string, prompt: string): string {
+  const edits = tenseDeltas[name as keyof typeof tenseDeltas] ?? [];
+  for (const { before, after } of edits) {
+    expect(prompt, name + " unapplied delta").not.toContain(after);
+    expect(prompt.split(before).length - 1, name + " baseline span").toBe(1);
+    prompt = prompt.replace(before, after);
+  }
+  return prompt;
+}
+
+test("completed work uses past tense even in current roles and fitting preserves status", () => {
+  const builder = additional.resumeBuilderPrompt;
+  expect(builder).toContain('"Built a regression suite"');
+  expect(builder).toContain('"Maintain the regression suite"');
+  expect(builder).toContain(
+    "For past roles (`end_date` is a concrete date), use **past tense** throughout.",
+  );
+  expect(builder).toContain("Mixed tenses within a current role are valid");
+  expect(builder).toContain(
+    "If completion is unclear, preserve the supported scope and status.",
+  );
+  expect(builder).not.toContain("Never mix tenses within the same role");
+  expect(builder).not.toContain("Verb tense is determined by `end_date`");
+  expect(builder).toContain(
+    "11. Verify each bullet against the evidence: past tense for completed or shipped work even in current roles",
+  );
+  for (const name of Object.keys(tenseDeltas) as (keyof typeof tenseDeltas)[]) {
+    const prompt = additional[name];
+    expect(prompt, name).toContain(
+      "past tense for completed or shipped work even in current roles",
+    );
+    expect(prompt, name).toContain("present tense for genuinely ongoing work");
+    expect(prompt, name).toContain("past tense throughout past roles");
+    expect(prompt, name).toContain(
+      "Mixed tenses within a current role are valid",
+    );
+    expect(prompt, name).toMatch(
+      /invent (?:accomplishments, )?ownership, metrics, or results/,
+    );
+    // Reconstruct the baseline only via the literal, reviewed delta, then check
+    // that applying it preserves every surrounding character.
+    let baseline = prompt;
+    for (const { before, after } of [...tenseDeltas[name]].reverse()) {
+      expect(baseline.split(after).length - 1, name + " changed span").toBe(1);
+      baseline = baseline.replace(after, before);
+    }
+    expect(withTenseDelta(name, baseline)).toBe(prompt);
+    expect(withTenseDelta(name, baseline + "unrelated drift")).not.toBe(prompt);
+    expect(() => withTenseDelta(name, prompt)).toThrow();
+  }
+  for (const path of [
+    "agents/rezzy-writer.md",
+    "skills/rezzy/references/editing.md",
+  ]) {
+    const guidance = read(path);
+    expect(guidance).toContain("Use past tense for completed or shipped work");
+    expect(guidance).toContain("Use present tense for genuinely ongoing work");
+    expect(guidance).toContain(
+      "Preserve accomplishment framing and evidence-based tense through expansion, shortening, splitting and merging",
+    );
+    expect(guidance).not.toContain(
+      "Keep the tense consistent within each role",
+    );
+  }
+});
+
+test("strategy merge preserves completed and ongoing bullets within a current role", () => {
+  const { state } = fixture("product");
+  const role = state.strategy.relevant_experience[0];
+  role.end_date = "Present";
+  const entry = state.draft.relevant_experience.find(
+    (row) =>
+      row.position_title === role.position_title &&
+      row.company_name === role.company_name,
+  )!;
+  entry.bullet_points = [
+    "Built a regression suite that replayed anonymized failures to guide release selection.",
+    "Maintain the regression suite as new failures are reported.",
+  ];
+  const content = mergeStrategyAndDraft(state.strategy, state.draft);
+  const merged = content.relevant_experience!.find(
+    (row) =>
+      row.position_title === role.position_title &&
+      row.company_name === role.company_name,
+  )!;
+  expect(merged.end_date).toBe("Present");
+  expect(merged.bullet_points).toEqual(entry.bullet_points);
+});
+
 const backend = process.env.REZZY_RESUME_AGENT;
 if (backend) {
   test("compare every prompt, schema and strategy merge to the local backend", async () => {
@@ -289,7 +381,7 @@ if (backend) {
       expect(
         { ...instructions, ...additional }[name as keyof typeof instructions],
         name,
-      ).toBe(prompt);
+      ).toBe(withTenseDelta(name, prompt as string));
     const types = await import(resolve(backend, "types.ts"));
     const { z } = await import("zod");
     const names: Record<Stage, string> = {
@@ -349,7 +441,25 @@ if (backend) {
         invokeStructured.mockClear();
         invokeStructured.mockResolvedValue(answer);
         Object.assign(graph, await nodes[method](graph, {}));
-        expect(invokeStructured.mock.calls[0]?.[2], method).toEqual(messages);
+        const backendMessages = invokeStructured.mock.calls[0]?.[2].map(
+          (message: { role: string; content: string }, index: number) => {
+            if (index !== 0 || message.role !== "system") return message;
+            const promptName: Record<string, string> = {
+              draftResume: "resumeBuilderPrompt",
+              expandResume: "expandResumePrompt",
+              fixBulletLineLengths: "fixBulletLineLengthsPrompt",
+              trimForPages: "trimForPagesPrompt",
+            };
+            return {
+              ...message,
+              content: withTenseDelta(
+                promptName[method] ?? "",
+                message.content,
+              ),
+            };
+          },
+        );
+        expect(backendMessages, method).toEqual(messages);
       }
       await compare("analyzeJobDescription", local[0].messages, job);
       await compare("companyDeepResearch", local[1].messages, company);

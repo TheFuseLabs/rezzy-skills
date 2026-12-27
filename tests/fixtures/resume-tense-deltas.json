@@ -1,0 +1,30 @@
+{
+  "resumeBuilderPrompt": [
+    {
+      "before": "- **Verb tense is determined by `end_date` in RESUME_STRATEGY for each role. This is mandatory and must not be ignored.**\n  - If `end_date` is \"Present\", null, or missing → the role is **current**. Use **present-tense** action verbs (Lead, Engineer, Design, Build, Implement, Optimize, Migrate, Develop, Automate, Deliver, etc.).\n  - If `end_date` is any concrete date (e.g. \"Apr 2025\", \"December 2023\") → the role is **past**. Use **past-tense** action verbs (Led, Engineered, Designed, Built, Implemented, Optimized, Migrated, Developed, Automated, Delivered, etc.).\n  - **Never mix tenses within the same role. Check each role's `end_date` individually.**",
+      "after": "- **Choose verb tense for each bullet from the evidence, not just the role's `end_date`. Lead with supported accomplishments rather than duty descriptions.**\n  - Use **past tense** for completed or shipped work, even in a current role (Built, Implemented, Shipped, Improved). For example, \"Built a regression suite\" when the source confirms it was built.\n  - Use **present tense** for genuinely ongoing responsibilities or work (Maintain, Operate, Lead). For example, \"Maintain the regression suite\" only when the source supports ongoing maintenance.\n  - For past roles (`end_date` is a concrete date), use **past tense** throughout.\n  - A current role (`end_date` is \"Present\", null, or missing) may mix past-tense accomplishments and present-tense ongoing work. Do not infer completion from current employment or invent accomplishments, ownership, metrics, or results. If completion is unclear, preserve the supported scope and status."
+    },
+    {
+      "before": "11. Verb tense matches role status: present tense for current roles (`end_date` is \"Present\"/null/missing), past tense for past roles (`end_date` is a concrete date). Verify each role individually.",
+      "after": "11. Verify each bullet against the evidence: past tense for completed or shipped work even in current roles, present tense for genuinely ongoing work, and past tense throughout past roles. Mixed tenses within a current role are valid; no completion, accomplishments, ownership, metrics, or results are invented."
+    }
+  ],
+  "expandResumePrompt": [
+    {
+      "before": "- Every addition must be traceable to `base_resume_text`. Do not invent metrics, tools, or achievements.",
+      "after": "- Every addition must be traceable to `base_resume_text`. Do not invent metrics, tools, or achievements.\n- Preserve accomplishment framing and evidence-based tense when expanding, shortening, splitting, or merging bullets: past tense for completed or shipped work even in current roles, present tense for genuinely ongoing work, and past tense throughout past roles. Mixed tenses within a current role are valid. Do not turn ongoing work into a completed accomplishment or invent ownership, metrics, or results."
+    }
+  ],
+  "fixBulletLineLengthsPrompt": [
+    {
+      "before": "- Factual accuracy: never invent content.",
+      "after": "- Factual accuracy: never invent content.\n- Preserve accomplishment framing and evidence-based tense when expanding, shortening, splitting, or merging bullets: past tense for completed or shipped work even in current roles, present tense for genuinely ongoing work, and past tense throughout past roles. Mixed tenses within a current role are valid. Do not turn ongoing work into a completed accomplishment or invent ownership, metrics, or results."
+    }
+  ],
+  "trimForPagesPrompt": [
+    {
+      "before": "- NEVER invent, add, or reword content beyond tightening phrasing.",
+      "after": "- NEVER invent, add, or reword content beyond tightening phrasing.\n- Preserve accomplishment framing and evidence-based tense when expanding, shortening, splitting, or merging bullets: past tense for completed or shipped work even in current roles, present tense for genuinely ongoing work, and past tense throughout past roles. Mixed tenses within a current role are valid. Do not turn ongoing work into a completed accomplishment or invent ownership, metrics, or results."
+    }
+  ]
+}

@@ -19,9 +19,11 @@ Choose a strategy before writing bullets. Count work entries separately from pro
 
 ## Writer handoff
 
-Use the approved header, contact details and existing links. Never take a referee's email. Use the applicant's exact role and employer. Use present tense for current roles and past tense for previous roles. Keep the tense consistent within each role. Lead with the most relevant point within each entry.
+Use the approved header, contact details and existing links. Never take a referee's email. Use the applicant's exact role and employer. Use past tense for completed or shipped work, including accomplishments in current roles. Use present tense for genuinely ongoing work and past tense throughout previous roles. Mixed tenses within a current role are valid when the evidence supports the distinction. Never infer completion or invent accomplishments, ownership, metrics or results. Lead with the most relevant point within each entry.
 
 Write action, specific object, technical choice and supported result. Stop where the evidence ends. Use the job's terms only when equivalent. Prefer “Locked the event row before offering a cancelled seat to the next student” over “Helped build the booking system.” Never invent usage figures or strengthen “contributed” into “led.” Avoid repeated tools, vague impact and dangling fragments. End bullets with punctuation.
+
+Preserve accomplishment framing and evidence-based tense through expansion, shortening, splitting and merging. Do not change completion status to fit the page.
 
 If revising after a review, address the highest-impact issue first and preserve unaffected passages. On overflow remove repeated claims and generic tools, then compress the weakest example. Preserve the mechanism that makes the best example credible.
 

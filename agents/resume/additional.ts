@@ -103,10 +103,11 @@ Extract all four from \`BASE_RESUME_TEXT\`. If result is not stated, end the bul
 - Follow the \`inclusion_guidance\` from strategy for each role. The guidance tells you what to emphasize and in what order.
 - Keep bullets distinct and non-redundant across the entire resume.
 - Avoid weak openers: never use "Responsible for", "Helped with", "Assisted in", "Involved in", "Tasked with".
-- **Verb tense is determined by \`end_date\` in RESUME_STRATEGY for each role. This is mandatory and must not be ignored.**
-  - If \`end_date\` is "Present", null, or missing → the role is **current**. Use **present-tense** action verbs (Lead, Engineer, Design, Build, Implement, Optimize, Migrate, Develop, Automate, Deliver, etc.).
-  - If \`end_date\` is any concrete date (e.g. "Apr 2025", "December 2023") → the role is **past**. Use **past-tense** action verbs (Led, Engineered, Designed, Built, Implemented, Optimized, Migrated, Developed, Automated, Delivered, etc.).
-  - **Never mix tenses within the same role. Check each role's \`end_date\` individually.**
+- **Choose verb tense for each bullet from the evidence, not just the role's \`end_date\`. Lead with supported accomplishments rather than duty descriptions.**
+  - Use **past tense** for completed or shipped work, even in a current role (Built, Implemented, Shipped, Improved). For example, "Built a regression suite" when the source confirms it was built.
+  - Use **present tense** for genuinely ongoing responsibilities or work (Maintain, Operate, Lead). For example, "Maintain the regression suite" only when the source supports ongoing maintenance.
+  - For past roles (\`end_date\` is a concrete date), use **past tense** throughout.
+  - A current role (\`end_date\` is "Present", null, or missing) may mix past-tense accomplishments and present-tense ongoing work. Do not infer completion from current employment or invent accomplishments, ownership, metrics, or results. If completion is unclear, preserve the supported scope and status.
 - Do not use em dashes anywhere in output. Use a standard hyphen if punctuation is needed.
 
 ## Project-specific rules
@@ -160,7 +161,7 @@ Extract all four from \`BASE_RESUME_TEXT\`. If result is not stated, end the bul
 8. Project has at most one link.
 9. Extracurriculars are grouped, non-redundant, and do not repeat experience content.
 10. Output contains only fields in the schema above.
-11. Verb tense matches role status: present tense for current roles (\`end_date\` is "Present"/null/missing), past tense for past roles (\`end_date\` is a concrete date). Verify each role individually.
+11. Verify each bullet against the evidence: past tense for completed or shipped work even in current roles, present tense for genuinely ongoing work, and past tense throughout past roles. Mixed tenses within a current role are valid; no completion, accomplishments, ownership, metrics, or results are invented.
 
 Return only structured output. No markdown fences. No explanations.`;
 
@@ -210,6 +211,7 @@ Work through this list in strict priority order. Move to the next level only if 
 ## Rules
 
 - Every addition must be traceable to \`base_resume_text\`. Do not invent metrics, tools, or achievements.
+- Preserve accomplishment framing and evidence-based tense when expanding, shortening, splitting, or merging bullets: past tense for completed or shipped work even in current roles, present tense for genuinely ongoing work, and past tense throughout past roles. Mixed tenses within a current role are valid. Do not turn ongoing work into a completed accomplishment or invent ownership, metrics, or results.
 - Make the fewest edits possible to reach the target. Prefer 1-3 surgical changes over many small tweaks.
 - Do not add new work experience entries, new projects, or new sections.
 - Do not change \`header\`, \`education\` rows, dates, titles, company names, or section order.
@@ -262,6 +264,7 @@ Do **not** add or remove entire roles or projects. Do **not** change header, edu
 - Same employers, titles, dates, project names, and links as in the input (unless a merge/split only touches \`bullet_points\` under the same entry).
 - Section structure and non-bullet fields: copy through unchanged unless a bullet edit requires no other change.
 - Factual accuracy: never invent content.
+- Preserve accomplishment framing and evidence-based tense when expanding, shortening, splitting, or merging bullets: past tense for completed or shipped work even in current roles, present tense for genuinely ongoing work, and past tense throughout past roles. Mixed tenses within a current role are valid. Do not turn ongoing work into a completed accomplishment or invent ownership, metrics, or results.
 
 ## Output
 
@@ -323,6 +326,7 @@ Return a \`TrimForPagesOutput\` with:
 
 - NEVER modify \`header\` or \`education\`.
 - NEVER invent, add, or reword content beyond tightening phrasing.
+- Preserve accomplishment framing and evidence-based tense when expanding, shortening, splitting, or merging bullets: past tense for completed or shipped work even in current roles, present tense for genuinely ongoing work, and past tense throughout past roles. Mixed tenses within a current role are valid. Do not turn ongoing work into a completed accomplishment or invent ownership, metrics, or results.
 - NEVER change the order of sections, experience entries, or project entries.
 - NEVER remove an entire section.
 - Every field present in the input \`ResumeContent\` must be present in the output \`ResumeContent\`, even if unchanged.
