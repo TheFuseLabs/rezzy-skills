@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
+import { build } from "./document.ts";
 import { compiler } from "./compiler.ts";
 import { assertSourceState, sourceState } from "./history.ts";
 import { application, createProfileNote, workspace } from "./workspace.ts";
@@ -79,7 +80,6 @@ async function run() {
   if (a.check && a["base-state"] !== undefined)
     throw Error("Use --base-state with --out, not --check");
   if (a.out) assertSourceState(a["base-state"]);
-  const { build } = await import("./document.ts");
   return build(
     await compiler(false),
     a.source,

@@ -9,7 +9,6 @@ import {
   type Kind,
 } from "./history.ts";
 import { fitResume, type FitOptions } from "./fit.ts";
-import { validatePdf } from "./pdf.ts";
 
 export function checkLog(log: string) {
   const issues = log
@@ -158,6 +157,7 @@ async function compile(
     }
     checkLog(readFileSync(join(cwd, "document.log"), "utf8"));
     const pdf = readFileSync(join(cwd, "document.pdf"));
+    const { validatePdf } = await import("./pdf.ts");
     const {
       text,
       pages: actual,

@@ -12,7 +12,11 @@ test("dev checks cover the most demanding change in either order", () => {
   expect(plan("dev", files).mode).toBe("guidance");
   files.push("skills/rezzy/assets/resume.tex");
   expect(plan("dev", files.reverse()).mode).toBe("templates");
-  files.push("src/document.ts", "skills/rezzy/scripts/build.mjs");
+  files.push(
+    "src/document.ts",
+    "skills/rezzy/scripts/build.mjs",
+    "skills/rezzy/scripts/pdf.mjs",
+  );
   expect(plan("dev", files.reverse())).toEqual({
     mode: "full",
     os: ["ubuntu-latest"],
