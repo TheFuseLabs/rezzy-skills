@@ -923,7 +923,7 @@ import {
   rmSync as rmSync2,
   writeFileSync as writeFileSync2
 } from "node:fs";
-import { hostname } from "node:os";
+import { hostname, platform } from "node:os";
 import { join as join2 } from "node:path";
 function sourceState(dir, kind) {
   try {
@@ -1022,15 +1022,26 @@ function releaseOwner(lock) {
   } catch {
   }
 }
-function acquireRecoverLock(root, kind, recoverLock) {
-  let created = false;
-  try {
-    mkdirSync2(recoverLock, { mode: 448 });
-    created = true;
-  } catch (err) {
-    if (err.code !== "EEXIST") throw err;
+function createLockDirectory(path) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      mkdirSync2(path, { mode: 448 });
+      return true;
+    } catch (err) {
+      const code = err.code;
+      if (code === "EEXIST") return false;
+      if (code !== "EPERM" || platform() !== "win32" || attempt >= 3) throw err;
+      Atomics.wait(
+        new Int32Array(new SharedArrayBuffer(4)),
+        0,
+        0,
+        10 * (attempt + 1)
+      );
+    }
   }
-  if (created) {
+}
+function acquireRecoverLock(root, kind, recoverLock) {
+  if (createLockDirectory(recoverLock)) {
     try {
       writeAtomic(recoverLock, OWNER_FILE, JSON.stringify(makeOwner()));
       return true;
@@ -1071,14 +1082,7 @@ function acquireRecoverLock(root, kind, recoverLock) {
 }
 function acquireLock(root, kind, lock) {
   for (let attempt = 0; attempt < 3; attempt++) {
-    let created = false;
-    try {
-      mkdirSync2(lock, { mode: 448 });
-      created = true;
-    } catch (err) {
-      if (err.code !== "EEXIST") throw err;
-    }
-    if (created) {
+    if (createLockDirectory(lock)) {
       try {
         writeAtomic(lock, OWNER_FILE, JSON.stringify(makeOwner()));
         return { tookOver: false };
@@ -3385,14 +3389,14 @@ var init_pdf = __esm({
       }
       static get platform() {
         const {
-          platform,
+          platform: platform2,
           userAgent
         } = navigator;
         return shadow(this, "platform", {
           isAndroid: userAgent.includes("Android"),
-          isLinux: platform.includes("Linux"),
-          isMac: platform.includes("Mac"),
-          isWindows: platform.includes("Win"),
+          isLinux: platform2.includes("Linux"),
+          isMac: platform2.includes("Mac"),
+          isWindows: platform2.includes("Win"),
           isFirefox: userAgent.includes("Firefox")
         });
       }
@@ -30327,12 +30331,12 @@ function findTool(name) {
   }
 }
 async function compiler(allowDownload) {
-  const platform = process.platform + "-" + process.arch;
+  const platform2 = process.platform + "-" + process.arch;
   const bin = join(
     homedir(),
     ".rezzy",
     "bin",
-    "tectonic-" + version2 + "-" + platform
+    "tectonic-" + version2 + "-" + platform2
   );
   const cached = join(bin, exe);
   const entry = lstatSync(cached, { throwIfNoEntry: false });
@@ -30349,8 +30353,8 @@ async function compiler(allowDownload) {
     throw Error(
       "Tectonic missing. Use --setup only after approving the download."
     );
-  const release = releases[platform];
-  if (!release) throw Error("No bundled compiler for " + platform);
+  const release = releases[platform2];
+  if (!release) throw Error("No bundled compiler for " + platform2);
   const tar = findTool("tar");
   if (!tar)
     throw Error("Install a trusted tar executable before running --setup.");

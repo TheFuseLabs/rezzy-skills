@@ -36,10 +36,11 @@ using semantic versioning.
    Open the **Release dry run** check and download the preview from the
    workflow run’s **Artifacts** section. It contains all four ZIPs and
    `SHA256SUMS` for seven days. The dry run does not create a tag or release.
-   Review the changes and wait for the checks to pass. Choose **Create a
-   merge commit** to keep both branches' shared history.
-3. The merge updates direct installs immediately. The Release workflow tests
-   the merged commit on Linux, macOS and Windows before publishing its tag,
+   Wait for the dry run and the Linux and Windows checks to pass
+   before merging. Choose **Create a merge commit** to keep both branches'
+   shared history.
+3. The merge updates direct installs immediately. The Release workflow
+   verifies the version and archives at the merge commit, then publishes the tag,
    GitHub release notes, standalone skill ZIP, Claude, Codex and Cursor plugin
    ZIPs, and `SHA256SUMS`.
 
@@ -100,9 +101,12 @@ Template changes add PDF rendering. Document and PDF runtime changes run the
 full Linux suite. Platform-sensitive and unclassified changes run the full
 suite on Linux, macOS and Windows.
 
-Release PRs from this repository’s `dev` branch to `main` run the full Linux
-suite and a release dry run. The merged commit must pass Linux, macOS and
-Windows before publication. Other PRs to `main` run all three platforms.
+GitHub requires each PR to `main` to be up to date and pass the CI plan,
+Linux, Windows and the release dry run. macOS runs as an advisory check
+while GitHub has limited ARM64 runner capacity. The dry run verifies the
+archives on every PR to `main`. For releases from this repository's `dev`
+branch, it also checks the proposed tag. Only those releases publish after
+merge, without repeating the platform tests.
 
 ## Where to make changes
 

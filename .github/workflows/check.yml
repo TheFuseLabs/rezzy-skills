@@ -2,11 +2,10 @@ name: Check skills
 on:
   pull_request:
     branches: [dev, main]
-  workflow_call:
 
 concurrency:
-  group: skills-check-${{ github.event.action == 'closed' && github.run_id || github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: ${{ github.event.action != 'closed' }}
+  group: skills-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -27,14 +26,13 @@ jobs:
       - name: Check local Markdown links and select tests
         id: select
         env:
-          RELEASE_PR: >-
-            ${{ github.event.pull_request.state == 'open' &&
-                github.event.pull_request.head.repo.full_name == github.repository &&
-                github.event.pull_request.head.ref == 'dev' }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: node tools/ci.ts | tee -a "$GITHUB_OUTPUT"
         shell: bash
 
+  # TODO: Restore "render (macos-latest)" in the Main required CI ruleset
+  # once GitHub's ARM64 runners are reliable. Keep failures visible meanwhile.
+  # https://github.com/orgs/community/discussions/211885
   render:
     needs: plan
     if: needs.plan.outputs.mode != 'docs'

@@ -10,7 +10,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { hostname } from "node:os";
+import { hostname, platform } from "node:os";
 import { join } from "node:path";
 
 export type Kind = "resume" | "cover-letter";
@@ -173,15 +173,29 @@ function releaseOwner(lock: string) {
   }
 }
 
-function acquireRecoverLock(root: string, kind: Kind, recoverLock: string) {
-  let created = false;
-  try {
-    mkdirSync(recoverLock, { mode: 0o700 });
-    created = true;
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code !== "EEXIST") throw err;
+function createLockDirectory(path: string) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      mkdirSync(path, { mode: 0o700 });
+      return true;
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException).code;
+      if (code === "EEXIST") return false;
+      // Windows can deny recreation while another publisher's directory
+      // deletion is pending. Retry only mkdir, never the publish itself.
+      if (code !== "EPERM" || platform() !== "win32" || attempt >= 3) throw err;
+      Atomics.wait(
+        new Int32Array(new SharedArrayBuffer(4)),
+        0,
+        0,
+        10 * (attempt + 1),
+      );
+    }
   }
-  if (created) {
+}
+
+function acquireRecoverLock(root: string, kind: Kind, recoverLock: string) {
+  if (createLockDirectory(recoverLock)) {
     try {
       writeAtomic(recoverLock, OWNER_FILE, JSON.stringify(makeOwner()));
       return true;
@@ -223,14 +237,7 @@ function acquireRecoverLock(root: string, kind: Kind, recoverLock: string) {
 
 function acquireLock(root: string, kind: Kind, lock: string) {
   for (let attempt = 0; attempt < 3; attempt++) {
-    let created = false;
-    try {
-      mkdirSync(lock, { mode: 0o700 });
-      created = true;
-    } catch (err) {
-      if ((err as NodeJS.ErrnoException).code !== "EEXIST") throw err;
-    }
-    if (created) {
+    if (createLockDirectory(lock)) {
       try {
         writeAtomic(lock, OWNER_FILE, JSON.stringify(makeOwner()));
         return { tookOver: false };
@@ -482,7 +489,6 @@ export function publish(
     const revisionName = String(latest + 1).padStart(3, "0");
     const revision = join(root, revisionName);
     const staged = join(lock, SNAPSHOT_DIR);
-
 
     const files: FileRecord[] = [];
     writeAtomic(
