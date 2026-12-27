@@ -1,0 +1,59 @@
+{
+  "section_order": [
+    "education",
+    "relevant_experience",
+    "projects",
+    "skills",
+    "extracurriculars_and_achievements"
+  ],
+  "resume_content": {
+    "header": {
+      "name": "Erin Patel",
+      "email": "erin@example.org",
+      "location": null,
+      "phone": null,
+      "links": null
+    },
+    "professional_summary": null,
+    "education": [
+      {
+        "program_name": "BEng Mechanical Engineering",
+        "institution": "North Lake University",
+        "location": "Toronto, ON",
+        "start_date": null,
+        "end_date": "Expected May 2027",
+        "gpa": "3.6/4.0",
+        "relevant_coursework": ["Dynamics", "Controls"]
+      }
+    ],
+    "relevant_experience": [
+      {
+        "position_title": "Test Intern",
+        "company_name": "R&D Lab",
+        "start_date": "2025-05",
+        "end_date": "2025-08",
+        "bullet_points": [
+          "Built a fixture to measure deflection at 25% load.",
+          "Zeroed the dial gauge before each run and recorded the clamp position for repeat tests.",
+          "Plotted measured and predicted deflection in MATLAB."
+        ]
+      }
+    ],
+    "projects": [
+      {
+        "name": "Drone",
+        "link": "https://example.org/drone",
+        "skills": ["CAD"],
+        "bullet_points": [
+          "Designed the landing gear for a student team’s drone in CAD.",
+          "Compared two strut thicknesses in a drop test and photographed cracks at the joint."
+        ]
+      }
+    ],
+    "skills": { "Analysis": ["MATLAB"], "Design": ["CAD"] },
+    "skills_order": ["Design", "Analysis"],
+    "extra_curriculars_and_achievements": [
+      "Mentored students in the campus CAD club."
+    ]
+  }
+}

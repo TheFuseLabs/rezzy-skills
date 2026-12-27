@@ -1,4 +1,5 @@
 skills/rezzy/scripts/build.mjs text eol=lf linguist-generated=true
+skills/rezzy/scripts/schemas.mjs text eol=lf linguist-generated=true -diff
 skills/rezzy/scripts/pdf.mjs text eol=lf linguist-generated=true -diff
 skills/rezzy/scripts/pdf.worker.mjs text eol=lf linguist-vendored=true -diff
 skills/rezzy/scripts/THIRD-PARTY.txt text eol=lf linguist-generated=true -diff

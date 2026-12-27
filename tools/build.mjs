@@ -208,6 +208,7 @@ export async function buildSkills(root = process.cwd()) {
   const bundleResult = await build({
     absWorkingDir: absRoot,
     entryPoints: { build: "src/run.ts" },
+    external: ["./schemas.mjs"],
     splitting: true,
     chunkNames: "[name]",
     outExtension: { ".js": ".mjs" },
@@ -227,7 +228,20 @@ export async function buildSkills(root = process.cwd()) {
     outdir: "skills/rezzy/scripts",
   });
 
+  // Bundle validation separately so workspace commands still run with just build.mjs.
+  const schemas = await build({
+    absWorkingDir: absRoot,
+    entryPoints: ["src/schemas.mts"],
+    bundle: true,
+    write: false,
+    format: "esm",
+    platform: "node",
+    target: "node24",
+    preserveSymlinks: true,
+    legalComments: "inline",
+  });
   const runtimeFiles = new Map([
+    ["scripts/schemas.mjs", Buffer.from(schemas.outputFiles[0].contents)],
     ...bundleResult.outputFiles.map(({ path, contents }) => [
       "scripts/" + basename(path),
       Buffer.from(contents),
@@ -241,7 +255,7 @@ export async function buildSkills(root = process.cwd()) {
     [
       "scripts/THIRD-PARTY.txt",
       Buffer.from(
-        ["pdfjs-dist", "@thednp/dommatrix"]
+        ["pdfjs-dist", "@thednp/dommatrix", "zod"]
           .map(
             (name) =>
               name +

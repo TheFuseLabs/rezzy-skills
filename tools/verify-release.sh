@@ -23,7 +23,8 @@ for target in standalone claude codex cursor; do
     if [[ $target == codex ]]; then
       cp -R assets "$expected/"
     else
-      cp -R agents "$expected/"
+      mkdir -p "$expected/agents"
+      cp agents/*.md "$expected/agents/"
     fi
   fi
   unzip -q "$dist/$file" -d "$actual"
