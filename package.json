@@ -19,7 +19,8 @@
     "pdfjs-dist": "^6.5.438",
     "typescript": "^5.9.0",
     "vitest": "^4.0.0",
-    "yaml": "^2.8.0"
+    "yaml": "^2.8.0",
+    "zod": "4.6.7"
   },
   "lint-staged": {
     "*.{js,mjs,cjs,ts,tsx,jsx,json,jsonc,md,mdx,yml,yaml}": "oxfmt --write --no-error-on-unmatched-pattern"

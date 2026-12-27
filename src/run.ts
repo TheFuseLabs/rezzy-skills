@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
+import { pipeline } from "./pipeline.ts";
 import { build } from "./document.ts";
 import { compiler } from "./compiler.ts";
 import { assertSourceState, sourceState } from "./history.ts";
@@ -8,6 +9,7 @@ import { application, createProfileNote, workspace } from "./workspace.ts";
 async function run() {
   const { values: a } = parseArgs({
     options: {
+      pipeline: { type: "string" },
       setup: { type: "boolean" },
       compiler: { type: "boolean" },
       "only-cached": { type: "boolean" },
@@ -28,6 +30,30 @@ async function run() {
       check: { type: "boolean" },
     },
   });
+  if (a.pipeline !== undefined) {
+    if (
+      !a.pipeline ||
+      Object.keys(a).some(
+        (key) =>
+          !["pipeline", "out", "base-state", "only-cached"].includes(key),
+      ) ||
+      (a.out !== undefined && !a.out) ||
+      Boolean(a.out) !== (a["base-state"] !== undefined)
+    )
+      throw Error(
+        "Use --pipeline FILE [--only-cached] [--out DIR --base-state STATE]",
+      );
+    if (a.out) assertSourceState(a["base-state"]);
+    return JSON.stringify(
+      await pipeline(
+        readFileSync(a.pipeline, "utf8"),
+        readExpected,
+        a["only-cached"],
+        a.out,
+        a["base-state"],
+      ),
+    );
+  }
   if (
     (a.candidate || a["no-more-evidence"] || a["focused-edit"]) &&
     (!a.source ||
@@ -79,13 +105,7 @@ async function run() {
   if (a.check && a["base-state"] !== undefined)
     throw Error("Use --base-state with --out, not --check");
   if (a.out) assertSourceState(a["base-state"]);
-  const expected = process.stdin.isTTY
-    ? []
-    : readFileSync(0, "utf8").trimEnd().split(/\r?\n/);
-  if (expected.length < 2 || expected.some((value) => !value.trim()))
-    throw Error(
-      "Pass name, contact and any other expected text on stdin, one non-empty value per line.",
-    );
+  const expected = readExpected();
   return build(
     await compiler(false),
     a.source,
@@ -108,3 +128,14 @@ run()
     console.error(err.message);
     process.exitCode = 1;
   });
+
+function readExpected() {
+  const expected = process.stdin.isTTY
+    ? []
+    : readFileSync(0, "utf8").trimEnd().split(/\r?\n/);
+  if (expected.length < 2 || expected.some((value) => !value.trim()))
+    throw Error(
+      "Pass name, contact and any other expected text on stdin, one non-empty value per line.",
+    );
+  return expected;
+}

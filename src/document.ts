@@ -8,6 +8,7 @@ import {
   publish,
   type Kind,
 } from "./history.ts";
+import { renderResume } from "./resume.ts";
 import { fitResume, type FitOptions } from "./fit.ts";
 
 export function checkLog(log: string) {
@@ -83,6 +84,11 @@ export async function build(
     throw Error("Use --base-state with --out, not --check");
   }
   const fitting = kind === "resume" && pages === 1 && !options.focusedEdit;
+  const structured = /\.json$/i.test(source);
+  if (structured && kind !== "resume")
+    throw Error("JSON drafts are supported only for resumes");
+  if (options.candidates?.some((file) => /\.json$/i.test(file) !== structured))
+    throw Error("Use the same source format for every candidate");
   const render = (file: string) =>
     compile(
       compiler,
@@ -96,7 +102,7 @@ export async function build(
   const { selected, ...report } = fitting
     ? await fitResume(initial, options, render)
     : { selected: initial, action: "ready" };
-  const { input, pdf, source: file, ...stats } = selected;
+  const { input, tex, fixed, pdf, source: file, ...stats } = selected;
   if (!input.equals(readFileSync(file)))
     throw Error("Source changed during build. Re-read and retry.");
   if (destination && report.action !== "ready")
@@ -110,7 +116,7 @@ export async function build(
     );
   const revision =
     destination && expectedState
-      ? publish(destination, kind, input, pdf, expectedState)
+      ? publish(destination, kind, tex, pdf, expectedState)
       : undefined;
   return { ...stats, ...report, selected: file, revision };
 }
@@ -124,7 +130,9 @@ async function compile(
   onlyCached: boolean,
 ) {
   const input = readFileSync(source);
-  const active = stripComments(input.toString("utf8"));
+  const resume = /\.json$/i.test(source) ? renderResume(input) : undefined;
+  const tex = resume?.tex ?? input;
+  const active = stripComments(tex.toString("utf8"));
   // Catch direct file and process requests before compilation. TeX can
   // construct commands dynamically, so keep Tectonic's untrusted mode too.
   if (
@@ -140,7 +148,7 @@ async function compile(
     throw Error("Use the Rezzy section names and ordering");
   const cwd = mkdtempSync(join(tmpdir(), "rezzy-"));
   try {
-    writeFileSync(join(cwd, "document.tex"), input);
+    writeFileSync(join(cwd, "document.tex"), tex);
     try {
       const args = ["--untrusted", "--keep-logs"];
       if (onlyCached) args.push("--only-cached");
@@ -168,14 +176,16 @@ async function compile(
     const bullets = active
       .split(/\\section\*?\{Extra Curriculars/)[0]
       .matchAll(/\\resumeItem\s*\{((?:\\.|[^{}\\]|\{[^{}]*\})*)\}/g);
-    const lengths = Array.from(
-      bullets,
-      (m) =>
-        m[1]
-          .replace(/\\[a-zA-Z]+[ ]*|[{}]|\\(?=[%&#_$])/g, "")
-          .replace(/\s+/g, " ")
-          .trim().length,
-    );
+    const lengths =
+      resume?.lengths ??
+      Array.from(
+        bullets,
+        (m) =>
+          m[1]
+            .replace(/\\[a-zA-Z]+[ ]*|[{}]|\\(?=[%&#_$])/g, "")
+            .replace(/\s+/g, " ")
+            .trim().length,
+      );
     const wrapCandidates = lengths.flatMap((n, i) =>
       n > 111 && n < 153 ? [i + 1] : [],
     );
@@ -191,7 +201,10 @@ async function compile(
       input,
       pdf,
       pages: actual,
-      characters: body.length,
+      tex,
+      fixed: resume?.fixed,
+      characters: resume?.characters ?? body.length,
+      pdfCharacters: body.length,
       fillPercent: Math.round(fill * 1000) / 10,
       wrapCandidates,
       shorten: wrapCandidates.filter((i) => lengths[i - 1] <= 132),

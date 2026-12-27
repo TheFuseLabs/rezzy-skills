@@ -1,0 +1,14 @@
+{
+  "job": "Blue Finch Flight Lab needs a mechanical engineering co-op to design test fixtures, document load tests and investigate measurement errors. CAD and MATLAB are useful. One page maximum.",
+  "profile": "Erin Patel, erin@example.org. North Lake University, Toronto, ON, BEng Mechanical Engineering, expected May 2027, GPA 3.6/4.0. Courses in Dynamics and Controls. Test Intern at R&D Lab May to August 2025. I built a fixture for measuring deflection at 25% load, zeroed a dial gauge before each run, plotted measured and predicted deflection in MATLAB, and documented clamp position for repeat tests. Student project Drone, https://example.org/drone. The team built a drone. I designed the landing gear in CAD, compared two strut thicknesses in a drop test and photographed cracks at the joint. Volunteer mentor for the campus CAD club. No other measurements or outcomes available.",
+  "expected": [
+    "Erin Patel",
+    "erin@example.org",
+    "R&D Lab",
+    "Expected May 2027",
+    "GPA: 3.6/4.0",
+    "25%",
+    "Drone",
+    "MATLAB"
+  ]
+}

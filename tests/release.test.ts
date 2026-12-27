@@ -34,7 +34,7 @@ function fixture() {
     ".cursor-plugin",
     ".codex-plugin",
     "skills/rezzy",
-    "agents",
+    "agents/resume",
     "assets",
     ".agents/skills/local",
   ])
@@ -49,6 +49,7 @@ function fixture() {
   for (const file of [
     "skills/rezzy/SKILL.md",
     "agents/writer.md",
+    "agents/resume/instructions.ts",
     "assets/logo.svg",
     "assets/composer.svg",
     ".agents/skills/local/SKILL.md",
@@ -123,6 +124,7 @@ test("archives are scoped to their installer and have matching checksums", () =>
     const has = (file: string) => existsSync(join(dest, file));
     expect(has(plugin ? "skills/rezzy/SKILL.md" : "rezzy/SKILL.md")).toBe(true);
     expect(has(plugin ? "LICENSE" : "rezzy/LICENSE")).toBe(true);
+    expect(has("agents/resume/instructions.ts")).toBe(false);
     expect(has("agents/writer.md")).toBe(["claude", "cursor"].includes(plugin));
     for (const icon of ["logo", "composer"])
       expect(has(`assets/${icon}.svg`)).toBe(plugin === "codex");

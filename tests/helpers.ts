@@ -64,8 +64,8 @@ export function fixture(root: string, kind: string) {
     TOOLS: "CAD",
     CONTRIBUTION: "Designed the landing gear.",
     CATEGORY: "Tools",
-    SKILLS: String.raw`CAD, MATLAB
-\ifdim\dimexpr\itemsep+\parsep\relax>0pt\errmessage{Extra space between skill rows}\fi`,
+    SKILLS: String.raw`CAD, MATLAB}\\
+\textbf{Methods}{: Flight testing`,
     ACTIVITY: "Volunteer mentor.",
     DATE: "May 12, 2026",
     ADDRESS: "Flight Lab",
