@@ -1,4 +1,6 @@
-# Résumé strategy
+# Manual résumé strategy
+
+For complete one-page résumés use the [pipeline](orchestration.md#one-page-résumé-pipeline). The guidance below covers manual drafting and the standalone renderer.
 
 Choose a strategy before writing bullets. Count work entries separately from projects. Internships, co-ops or under two years of professional experience usually indicate early career. Look for clear ownership at two to six years and leadership or system-level impact for senior roles.
 
@@ -17,7 +19,7 @@ Choose a strategy before writing bullets. Count work entries separately from pro
 
 ## Writer handoff
 
-Use the approved header, contact details and existing links. Never take a referee's email. Use the applicant's exact role and employer. Use past tense for completed accomplishments even in current jobs, and present tense for ongoing duties. Lead with the most relevant point within each entry.
+Use the approved header, contact details and existing links. Never take a referee's email. Use the applicant's exact role and employer. Use present tense for current roles and past tense for previous roles. Keep the tense consistent within each role. Lead with the most relevant point within each entry.
 
 Write action, specific object, technical choice and supported result. Stop where the evidence ends. Use the job's terms only when equivalent. Prefer “Locked the event row before offering a cancelled seat to the next student” over “Helped build the booking system.” Never invent usage figures or strengthen “contributed” into “led.” Avoid repeated tools, vague impact and dangling fragments. End bullets with punctuation.
 

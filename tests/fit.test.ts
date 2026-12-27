@@ -94,6 +94,16 @@ test("bound retries, reject repeated inputs and never accept overflow", async ()
   await expect(fit(draft("over", 3300, 2), ...overflow)).rejects.toThrow(
     /15 trims/,
   );
+  expect(
+    await fitResume(
+      draft("over", 3300, 2),
+      {
+        candidates: overflow.map((d) => d.source),
+        actions: overflow.map(() => "trim"),
+      },
+      async (file) => overflow[Number(file)],
+    ),
+  ).toMatchObject({ action: "overflow", trims: 15 });
   await expect(fit(draft("done"), thin)).rejects.toThrow(/Unexpected/);
 });
 

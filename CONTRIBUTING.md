@@ -123,6 +123,7 @@ for modified or untracked files under `skills/` and changes to the generated
 manifest at `tools/build-manifest.json`.
 
 - `skills/rezzy/scripts/build.mjs`
+- `skills/rezzy/scripts/schemas.mjs`
 - `skills/rezzy/scripts/pdf.mjs`
 - `skills/rezzy/scripts/pdf.worker.mjs`
 - `skills/rezzy/scripts/THIRD-PARTY.txt`
@@ -130,6 +131,10 @@ manifest at `tools/build-manifest.json`.
 
 Avoid editing generated files by hand. Keep local development skills out of
 the distribution.
+
+The one-page résumé pipeline uses the full stage prompts in `agents/resume/` and
+validates responses with the Zod schemas in `src/schemas.mts`. The generated
+schema bundle loads only for pipeline requests.
 
 The runtime keeps readable source labels so you can trace bundled code to
 `src/` or a dependency. The worker is copied directly from

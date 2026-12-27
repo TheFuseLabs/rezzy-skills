@@ -1,6 +1,9 @@
 import { isDeepStrictEqual } from "node:util";
 
+export const minimumCharacters = 2650;
+type Action = "expand" | "repair" | "trim";
 export type FitOptions = {
+  actions?: Action[];
   candidates?: string[];
   noMoreEvidence?: boolean;
   focusedEdit?: boolean;
@@ -20,7 +23,7 @@ type Draft = {
 // decisions without trusting a saved score or keeping private drafts on disk.
 export async function fitResume<T extends Draft>(
   initial: T,
-  { candidates = [], noMoreEvidence }: FitOptions,
+  { candidates = [], noMoreEvidence, actions }: FitOptions,
   render: (file: string) => Promise<T>,
 ) {
   if (candidates.length > 19 || candidates.some((file) => !file))
@@ -31,12 +34,19 @@ export async function fitResume<T extends Draft>(
   let trims = 0;
   let repairs = 0;
   const warnings: string[] = [];
+  function expectAction(action: Action, count = 1) {
+    if (!actions) return;
+    for (let i = index; i < index + count; i++) {
+      if (actions[i] !== action)
+        throw Error("Expected " + action + " at revisions[" + i + "]");
+    }
+  }
   const structured = initial.fixed !== undefined;
   const minimum = () =>
     structured
-      ? 2650
+      ? minimumCharacters
       : Math.max(
-          2650,
+          minimumCharacters,
           Math.ceil(
             (selected.characters * 90) / Math.max(1, selected.fillPercent),
           ),
@@ -49,7 +59,7 @@ export async function fitResume<T extends Draft>(
         "Keep header, education, section order and job and project details unchanged during fitting",
       );
     const source = draft.input.toString("utf8");
-    if (attempts.has(source))
+    if (!actions && attempts.has(source))
       throw Error("Supply a distinct revision for each --candidate");
     attempts.add(source);
     return draft;
@@ -60,11 +70,13 @@ export async function fitResume<T extends Draft>(
       return await nextDraft();
     } catch (error) {
       warnings.push(
-        file + ": " + (error instanceof Error ? error.message : String(error)),
+        (actions ? "Revision " + index : file) +
+          ": " +
+          (error instanceof Error ? error.message : String(error)),
       );
     }
   }
-  const result = (action: "expand" | "trim" | "repair" | "ready") => ({
+  const result = (action: Action | "ready" | "overflow") => ({
     selected,
     action,
     trims,
@@ -79,11 +91,15 @@ export async function fitResume<T extends Draft>(
     const expand =
       !expanded && !noMoreEvidence && selected.characters < minimum();
     if (selected.pages > 1 && !(structured && expand)) {
-      if (trims === 15)
-        throw Error(
-          "Still over one page after 15 trims. Review the content or agree on a longer target.",
-        );
+      if (trims === 15) {
+        const warning =
+          "Still over one page after 15 trims. Review the content or agree on a longer target.";
+        if (!actions || index !== candidates.length) throw Error(warning);
+        warnings.push(warning);
+        return result("overflow");
+      }
       if (index === candidates.length) return result("trim");
+      expectAction("trim");
       selected = await nextDraft();
       trims++;
       continue;
@@ -92,6 +108,7 @@ export async function fitResume<T extends Draft>(
       if (index === candidates.length) return result("expand");
       if (index + 2 > candidates.length)
         throw Error("Supply two independent expansion drafts with --candidate");
+      expectAction("expand", 2);
       const alternatives: T[] = [];
       for (let attempt = 0; attempt < 2; attempt++) {
         const draft = await tryCandidate();
@@ -111,12 +128,13 @@ export async function fitResume<T extends Draft>(
     }
     if (selected.wrapCandidates.length && repairs < 2) {
       if (index === candidates.length) return result("repair");
+      expectAction("repair");
       const candidate = structured ? await tryCandidate() : await nextDraft();
       repairs++;
       if (!candidate) continue;
       if (
         !structured ||
-        (candidate.characters >= 2650 &&
+        (candidate.characters >= minimumCharacters &&
           candidate.wrapCandidates.length < selected.wrapCandidates.length)
       )
         selected = candidate;
@@ -132,7 +150,7 @@ export async function fitResume<T extends Draft>(
       );
     if (selected.wrapCandidates.length)
       warnings.push("Review remaining bullet wraps after two repairs.");
-    if (selected.characters < 2650 || selected.fillPercent < 90)
+    if (selected.characters < minimumCharacters || selected.fillPercent < 90)
       warnings.push("Sparse resume. Report any remaining evidence gaps.");
     return result("ready");
   }

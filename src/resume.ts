@@ -1,3 +1,4 @@
+import { resumeValueChars } from "./strategy.ts";
 import { readFileSync } from "node:fs";
 
 const raw = String.raw;
@@ -83,12 +84,6 @@ function sentence(value: string) {
 
 function items(values: string[]) {
   return values.map((v) => raw`\resumeItem{${sentence(v)}}`).join("\n");
-}
-
-function valueChars(value: unknown): number {
-  if (typeof value === "string") return value.length;
-  if (!value || typeof value !== "object") return 0;
-  return Object.values(value).reduce((sum, v) => sum + valueChars(v), 0);
 }
 
 const sections = [
@@ -284,7 +279,7 @@ export function renderResume(input: Buffer) {
     });
   return {
     tex: Buffer.from(tex),
-    characters: valueChars(r),
+    characters: resumeValueChars(r),
     lengths,
     fixed: {
       header: h,

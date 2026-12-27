@@ -30,17 +30,24 @@ the writer’s context.
 
 ## Renderer regression
 
-Run `pnpm build` and `pnpm test tests/resume.test.ts` to compile both
+Run `pnpm build` and `pnpm test tests/resume.test.ts tests/pipeline.test.ts` to compile both
 checked-in drafts with the distributed helper. To also validate both
 drafts against a trusted backend checkout with its dependencies installed
-and compare the generated TeX bodies, set `REZZY_RESUME_AGENT` to the
+and compare the full prompts, model schemas, deterministic strategy merge,
+character counts, bullet boundaries and generated TeX bodies, set `REZZY_RESUME_AGENT` to the
 backend's resume-agent directory. For example, from this repository in a
 POSIX shell run
 
 ```sh
-REZZY_RESUME_AGENT=../rezzy/apps/backend-service/src/ai/agents/resume-agent pnpm test tests/resume.test.ts
+REZZY_RESUME_AGENT=../rezzy/apps/backend-service/src/ai/agents/resume-agent pnpm test tests/resume.test.ts tests/pipeline.test.ts
 ```
 
 The regression compares identical drafts and requires no account, model
 or network service after TeX resources are cached. It isolates rendering
 from writing quality. Tectonic and pdfLaTeX can break lines differently.
+
+The pipeline tests replay fictional host answers for each source and job.
+The comparison uses the local backend files from revision `2ceaa69` as its
+initial reference. Logging and model clients are stubbed. The tests never
+contact a provider. Keep any live model evaluation separate from the
+repeatable checks.

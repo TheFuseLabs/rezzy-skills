@@ -61,7 +61,7 @@ Starting from scratch? Give your agent the job description and try this prompt.
 Use Rezzy to create a résumé for this role.
 ```
 
-Already have a résumé? Attach it with the job description and try this instead.
+Already have a résumé or a Rezzy profile JSON export? Attach it with the job description and try this instead.
 
 ```text
 Use Rezzy to tailor my résumé to this job.
@@ -100,7 +100,7 @@ We gave Rezzy a fictional two-page résumé and [Anthropic’s job posting for P
 
 ## Features
 
-- **New or tailored résumés.** Rezzy picks the experience that best matches the job, [orders your sections](skills/rezzy/references/editing.md) and writes or revises your bullets.
+- **New or tailored résumés.** Rezzy picks the experience that best matches the job, [plans your sections](skills/rezzy/references/orchestration.md) and writes or revises your bullets.
 - **Résumé reviews.** Get up to three specific fixes without changing your file.
 - **Cover letters.** Rezzy draws on a project or decision from your experience to show how you’d approach the role.
 - **PDF and editable LaTeX.** Rezzy uses an ATS-friendly layout, checks the page count and reads the text back from the PDF.
