@@ -16,6 +16,19 @@ import { application, workspace } from "../src/workspace.ts";
 import { publish, sourceState } from "../src/history.ts";
 import { scratch, read, snapshotTree } from "./helpers.ts";
 
+test("workspace commands run with only the Rezzy helper installed", () => {
+  const home = scratch();
+  const helper = join(home, "build.mjs");
+  cpSync("skills/rezzy/scripts/build.mjs", helper);
+  expect(read(helper)).not.toMatch(/atob\(|fromBase64\(|pdfjs-dist/);
+  const result = execFileSync(process.execPath, [helper, "--workspace"], {
+    cwd: home,
+    env: { ...process.env, HOME: home, USERPROFILE: home },
+    encoding: "utf8",
+  });
+  expect(result.trim()).toBe(join(home, "rezzy"));
+});
+
 test("build is deterministic, preserves unknown files, enforces symlink safety and prunes known outputs", () => {
   const root = join(scratch(), "safe build root");
   mkdirSync(root, { recursive: true });
@@ -435,8 +448,6 @@ test("snapshots survive manual edits, separate histories and locked writes", () 
 });
 
 test("TeX comment stripping preserves escaped percents and backslash parity", async () => {
-  const { DOMMatrix } = await import("../src/matrix.ts");
-  Object.assign(globalThis, { DOMMatrix });
   const { build, orderOK, stripComments } = await import("../src/document.ts");
   expect(
     stripComments(

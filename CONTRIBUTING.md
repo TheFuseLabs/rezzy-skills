@@ -123,6 +123,7 @@ for modified or untracked files under `skills/` and changes to the generated
 manifest at `tools/build-manifest.json`.
 
 - `skills/rezzy/scripts/build.mjs`
+- `skills/rezzy/scripts/pdf.mjs`
 - `skills/rezzy/scripts/pdf.worker.mjs`
 - `skills/rezzy/scripts/THIRD-PARTY.txt`
 - `skills/rezzy/references/specialists.md`

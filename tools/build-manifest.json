@@ -3,6 +3,7 @@
     "references/specialists.md",
     "scripts/THIRD-PARTY.txt",
     "scripts/build.mjs",
+    "scripts/pdf.mjs",
     "scripts/pdf.worker.mjs"
   ]
 }

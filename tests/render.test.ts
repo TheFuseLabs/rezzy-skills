@@ -27,21 +27,11 @@ test("installed skill compiles résumé and cover letter without a local node_mo
         timeout: 30000,
         stdio: "pipe",
       }).trim();
-    const args = [
-      helper,
-      "--kind",
-      kind,
-      "--source",
-      file,
-      "--out",
-      out,
-      "--expect",
-      "Erin Patel",
-      "--expect",
-      "erin@example.org",
-    ];
-    if (kind === "resume")
-      args.push("--expect", "R&D Lab", "--expect", "Expected May 2027");
+    const args = [helper, "--kind", kind, "--source", file, "--out", out];
+    const input =
+      kind === "resume"
+        ? "Erin Patel\nerin@example.org\nR&D Lab\nExpected May 2027"
+        : "Erin Patel\nerin@example.org";
     const run = (
       text: string,
       extra: string[] = [],
@@ -62,6 +52,7 @@ test("installed skill compiles résumé and cover letter without a local node_mo
         {
           cwd: dir,
           encoding: "utf8",
+          input,
           timeout: 180000,
           stdio: "pipe",
         },
@@ -76,15 +67,8 @@ test("installed skill compiles résumé and cover letter without a local node_mo
         "--source",
         file,
         "--check",
-        "--expect",
-        "Erin Patel",
-        "--expect",
-        "erin@example.org",
-        ...(kind === "resume"
-          ? ["--expect", "R&D Lab", "--expect", "Expected May 2027"]
-          : []),
       ],
-      { cwd: dir, encoding: "utf8", timeout: 180000, stdio: "pipe" },
+      { input, cwd: dir, encoding: "utf8", timeout: 180000, stdio: "pipe" },
     );
     expect(check.status, check.error?.message ?? check.stderr).toBe(0);
     expect(check.stderr).toBe("");
@@ -119,10 +103,6 @@ test("installed skill compiles résumé and cover letter without a local node_mo
             "--check",
             "--base-state",
             readState(),
-            "--expect",
-            "Erin Patel",
-            "--expect",
-            "erin@example.org",
           ],
           {
             cwd: dir,
@@ -211,13 +191,14 @@ test("installed helper gates publication, compares real PDFs and publishes only 
         source,
         "--kind",
         "resume",
-        "--expect",
-        "Erin Patel",
-        "--expect",
-        "erin@example.org",
         ...args,
       ],
-      { cwd: dir, encoding: "utf8", stdio: "pipe" },
+      {
+        input: "Erin Patel\nerin@example.org",
+        cwd: dir,
+        encoding: "utf8",
+        stdio: "pipe",
+      },
     );
   const publish = ["--out", out, "--base-state", "absent"];
   expect(run("--check")).toContain("action: 'expand'");

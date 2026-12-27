@@ -19,7 +19,7 @@ export function plan(base: string, files: string[]) {
     } else if (/^skills\/rezzy\/assets\/.+\.tex$/.test(file)) {
       if (mode !== "full") mode = "templates";
     } else if (
-      /^(?:src\/(?:document|pdf|matrix)\.ts|skills\/rezzy\/scripts\/(?:build\.mjs|pdf\.worker\.mjs|THIRD-PARTY\.txt)|tests\/unit\.test\.ts)$/.test(
+      /^(?:src\/(?:document|pdf)\.ts|skills\/rezzy\/scripts\/(?:build\.mjs|pdf(?:\.worker)?\.mjs|THIRD-PARTY\.txt)|tests\/unit\.test\.ts)$/.test(
         file,
       )
     ) {

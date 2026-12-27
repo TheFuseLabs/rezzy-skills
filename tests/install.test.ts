@@ -89,6 +89,7 @@ test("skills CLI installs the skill in isolation with referenced files and stand
       const tex = fixture(installed, kind);
       writeFileSync(source, tex);
       const args = [
+        "--disallow-code-generation-from-strings",
         helper,
         "--kind",
         kind,
@@ -98,20 +99,14 @@ test("skills CLI installs the skill in isolation with referenced files and stand
         out,
         "--base-state",
         "absent",
-        "--expect",
-        "Erin Patel",
-        "--expect",
-        "erin@example.org",
       ];
-      if (kind === "resume")
-        args.push(
-          "--no-more-evidence",
-          "--expect",
-          "R&D Lab",
-          "--expect",
-          "Expected May 2027",
-        );
+      const expected = ["Erin Patel", "erin@example.org"];
+      if (kind === "resume") {
+        args.push("--no-more-evidence");
+        expected.push("R&D Lab", "Expected May 2027");
+      }
       execFileSync(process.execPath, args, {
+        input: expected.join("\r\n"),
         cwd: project,
         encoding: "utf8",
         timeout: 180000,

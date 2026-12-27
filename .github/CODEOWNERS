@@ -1,0 +1,10 @@
+# Review the installed skill, its build inputs and the release pipeline.
+/skills/rezzy/ @AryanK1511
+/src/ @AryanK1511
+/agents/ @AryanK1511
+/tools/ @AryanK1511
+/package.json @AryanK1511
+/pnpm-lock.yaml @AryanK1511
+/pnpm-workspace.yaml @AryanK1511
+/.github/workflows/ @AryanK1511
+/.github/CODEOWNERS @AryanK1511
