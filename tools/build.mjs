@@ -180,6 +180,24 @@ function writeIfChanged(path, bytes) {
   writeFileSync(path, bytes);
 }
 
+// PDF.js recommends its legacy build at import time, before getDocument's
+// verbosity setting applies. That build probes for native canvas bindings.
+// We only extract text on Node 24+ with DOMMatrix supplied by src/matrix.ts.
+const textOnlyPdf = {
+  name: "rezzy-pdf-text",
+  setup(builder) {
+    builder.onLoad(
+      { filter: /[\\/]pdfjs-dist[\\/]build[\\/]pdf\.mjs$/ },
+      ({ path }) => {
+        const notice =
+          'if (isNodeJS) {\n  warn("Please use the `legacy` build in Node.js environments.");\n}';
+        const source = readFileSync(path, "utf8");
+        return { contents: source.replace(notice, ""), loader: "js" };
+      },
+    );
+  },
+};
+
 export async function buildSkills(root = process.cwd()) {
   const absRoot = resolve(root);
   const bundleResult = await build({
@@ -191,6 +209,7 @@ export async function buildSkills(root = process.cwd()) {
     platform: "node",
     target: "node24",
     inject: ["src/matrix.ts"],
+    plugins: [textOnlyPdf],
     minify: false,
     legalComments: "inline",
     // Keep readable module labels independent of the local pnpm store.

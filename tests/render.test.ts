@@ -6,7 +6,7 @@ import {
   writeFileSync,
   cpSync,
 } from "node:fs";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { scratch, read, fixture } from "./helpers.ts";
 
@@ -59,7 +59,7 @@ test("installed skill compiles résumé and cover letter without a local node_mo
         },
       );
     };
-    const checkOut = execFileSync(
+    const check = spawnSync(
       process.execPath,
       [
         join(root, "scripts/build.mjs"),
@@ -78,7 +78,9 @@ test("installed skill compiles résumé and cover letter without a local node_mo
       ],
       { cwd: dir, encoding: "utf8", timeout: 180000, stdio: "pipe" },
     );
-    expect(checkOut).toContain("pages: 1");
+    expect(check.status, check.error?.message ?? check.stderr).toBe(0);
+    expect(check.stderr).toBe("");
+    expect(check.stdout).toContain("pages: 1");
     // The preceding check warmed the TeX cache. Publish without network access.
     args.push("--only-cached");
     expect(existsSync(join(out, kind + ".pdf"))).toBe(false);
