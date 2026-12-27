@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { homedir } from "node:os";
 import { join, isAbsolute } from "node:path";
-import { readFileSync, existsSync, mkdirSync } from "node:fs";
+import { readFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 
 export function workspace(home = homedir()) {
   const config = join(home, ".rezzy", "config.toml");
@@ -21,6 +21,27 @@ export function workspace(home = homedir()) {
     );
   return value;
 }
+
+export function createProfileNote(root: string, name: string, content: string) {
+  const notes = [
+    "overview.md",
+    "experience.md",
+    "education.md",
+    "projects.md",
+    "skills.md",
+    "preferences.md",
+    "decisions.md",
+  ];
+  if (!notes.includes(name))
+    throw Error(`Choose a profile note from ${notes.join(", ")}`);
+  if (!content.trim()) throw Error("Provide non-empty Markdown on stdin.");
+  const dir = join(root, "profile");
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const file = join(dir, name);
+  writeFileSync(file, content, { flag: "wx", mode: 0o600 });
+  return file;
+}
+
 function slug(value: string, label = "company or role") {
   const result = value
     .normalize("NFKC")

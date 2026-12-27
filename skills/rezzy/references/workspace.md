@@ -8,17 +8,19 @@ For someone else's application, never read or update the default profile or appl
 
 ## Read selectively, update automatically
 
-Under profile/ start with overview.md. Read only relevant details. Create files as facts emerge during writing, without a separate onboarding interview or save prompt.
+Under profile/ start with overview.md if present. Read only relevant details. Never initialize a profile for a critique, a no-memory request or another applicant.
 
-| File | What belongs here |
-| --- | --- |
-| overview.md | Applicant name, preferred contact, links, discipline and career direction |
-| experience.md | Employers, exact titles and dates, responsibilities, decisions, constraints, impact |
-| education.md | Credentials, institutions, completion status, dates and confirmed courses |
-| projects.md | Project names, scope, collaborators, personal contribution and evidence |
-| skills.md | Tools, methods, certifications, where and how used |
-| preferences.md | Persistent work and editorial preferences with dates when time-sensitive |
-| decisions.md | Career choices and reasons the applicant wants considered |
+When you have confirmed facts to save during writing, draft only the relevant notes below. For each missing note, run `NODE HELPER --create-note overview.md` with the appropriate filename and pass the full Markdown through standard input. Use the [installed helper](rendering.md) and keep personal data out of command arguments. It creates the profile directory on demand and prints the new path. If the note already exists, re-read and merge edits directly. Never create placeholders or run a separate onboarding interview. Without Node, follow the same rules manually with private files and exclusive creation. Do not install tools just for notes.
+
+| File           | What belongs here                                                                   |
+| -------------- | ----------------------------------------------------------------------------------- |
+| overview.md    | Applicant name, preferred contact, links, discipline and career direction           |
+| experience.md  | Employers, exact titles and dates, responsibilities, decisions, constraints, impact |
+| education.md   | Credentials, institutions, completion status, dates and confirmed courses           |
+| projects.md    | Project names, scope, collaborators, personal contribution and evidence             |
+| skills.md      | Tools, methods, certifications, where and how used                                  |
+| preferences.md | Persistent work and editorial preferences with dates when time-sensitive            |
+| decisions.md   | Career choices and reasons the applicant wants considered                           |
 
 Use human-readable headings and concise bullets. Merge into the existing entry, preserving manual edits. Annotate corrections with date and source, e.g. “Ended July 2026 (applicant correction, 2026-12-12)”. Re-read before writing. Avoid duplicate notes, confidential details, health information, unrelated personal context, third-party contact details and transcripts. Never learn candidate facts from a job ad, generated draft or company research. A team deliverable does not establish personal ownership.
 

@@ -1,7 +1,8 @@
+import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { compiler } from "./compiler.ts";
 import { assertSourceState, sourceState } from "./history.ts";
-import { application, workspace } from "./workspace.ts";
+import { application, createProfileNote, workspace } from "./workspace.ts";
 
 async function run() {
   const { values: a } = parseArgs({
@@ -10,6 +11,7 @@ async function run() {
       compiler: { type: "boolean" },
       "only-cached": { type: "boolean" },
       workspace: { type: "boolean" },
+      "create-note": { type: "string" },
       company: { type: "string" },
       role: { type: "string" },
       id: { type: "string" },
@@ -40,6 +42,15 @@ async function run() {
     if (Object.keys(a).length !== 1)
       throw Error("Run --compiler or --setup separately from other options.");
     return compiler(Boolean(a.setup));
+  }
+  if (a["create-note"] !== undefined) {
+    if (Object.keys(a).length !== 1 || process.stdin.isTTY)
+      throw Error("Run --create-note NAME.md alone with Markdown on stdin.");
+    return createProfileNote(
+      workspace(),
+      a["create-note"],
+      readFileSync(0, "utf8"),
+    );
   }
   if (a.workspace) return workspace();
   if (a.company && a.role)

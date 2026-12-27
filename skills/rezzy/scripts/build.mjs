@@ -30272,7 +30272,7 @@ __export(document_exports, {
   stripComments: () => stripComments
 });
 import { execFileSync as execFileSync2 } from "node:child_process";
-import { mkdtempSync as mkdtempSync2, writeFileSync as writeFileSync3, readFileSync as readFileSync3, rmSync as rmSync3 } from "node:fs";
+import { mkdtempSync as mkdtempSync2, writeFileSync as writeFileSync4, readFileSync as readFileSync3, rmSync as rmSync3 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join as join4 } from "node:path";
 function checkLog(log) {
@@ -30354,7 +30354,7 @@ async function compile(compiler2, source, kind, pages, expected, onlyCached) {
     throw Error("Use the Rezzy section names and ordering");
   const cwd = mkdtempSync2(join4(tmpdir(), "rezzy-"));
   try {
-    writeFileSync3(join4(cwd, "document.tex"), input);
+    writeFileSync4(join4(cwd, "document.tex"), input);
     try {
       const args = ["--untrusted", "--keep-logs"];
       if (onlyCached) args.push("--only-cached");
@@ -30416,6 +30416,7 @@ var init_document = __esm({
 
 // src/run.ts
 init_matrix();
+import { readFileSync as readFileSync4 } from "node:fs";
 import { parseArgs } from "node:util";
 
 // src/compiler.ts
@@ -30539,7 +30540,7 @@ init_matrix();
 import { createHash as createHash3 } from "node:crypto";
 import { homedir as homedir2 } from "node:os";
 import { join as join3, isAbsolute as isAbsolute2 } from "node:path";
-import { readFileSync as readFileSync2, existsSync as existsSync3, mkdirSync as mkdirSync3 } from "node:fs";
+import { readFileSync as readFileSync2, existsSync as existsSync3, mkdirSync as mkdirSync3, writeFileSync as writeFileSync3 } from "node:fs";
 function workspace(home = homedir2()) {
   const config = join3(home, ".rezzy", "config.toml");
   if (!existsSync3(config)) return join3(home, "rezzy");
@@ -30555,6 +30556,25 @@ function workspace(home = homedir2()) {
       "Use a quoted absolute workspace path or ~/folder in config.toml"
     );
   return value;
+}
+function createProfileNote(root, name, content) {
+  const notes = [
+    "overview.md",
+    "experience.md",
+    "education.md",
+    "projects.md",
+    "skills.md",
+    "preferences.md",
+    "decisions.md"
+  ];
+  if (!notes.includes(name))
+    throw Error(`Choose a profile note from ${notes.join(", ")}`);
+  if (!content.trim()) throw Error("Provide non-empty Markdown on stdin.");
+  const dir = join3(root, "profile");
+  mkdirSync3(dir, { recursive: true, mode: 448 });
+  const file = join3(dir, name);
+  writeFileSync3(file, content, { flag: "wx", mode: 384 });
+  return file;
 }
 function slug(value, label = "company or role") {
   const result = value.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
@@ -30602,6 +30622,7 @@ async function run() {
       compiler: { type: "boolean" },
       "only-cached": { type: "boolean" },
       workspace: { type: "boolean" },
+      "create-note": { type: "string" },
       company: { type: "string" },
       role: { type: "string" },
       id: { type: "string" },
@@ -30626,6 +30647,15 @@ async function run() {
     if (Object.keys(a).length !== 1)
       throw Error("Run --compiler or --setup separately from other options.");
     return compiler(Boolean(a.setup));
+  }
+  if (a["create-note"] !== void 0) {
+    if (Object.keys(a).length !== 1 || process.stdin.isTTY)
+      throw Error("Run --create-note NAME.md alone with Markdown on stdin.");
+    return createProfileNote(
+      workspace(),
+      a["create-note"],
+      readFileSync4(0, "utf8")
+    );
   }
   if (a.workspace) return workspace();
   if (a.company && a.role)
