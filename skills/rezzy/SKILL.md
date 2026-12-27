@@ -40,5 +40,5 @@ Coordinate the applicant's résumé and, when requested, cover letter. Write in 
 ## Deliver
 
 - For text-only requests, return the content directly.
-- Otherwise build each document separately with [compilation and revision history](references/rendering.md). Deliver every validated pair, even if the other document fails.
+- Otherwise build each document separately with [compilation and revision history](references/rendering.md). For a complete one-page résumé, follow every fitting action through ready before publishing. Deliver every validated pair, even if the other document fails.
 - Keep explanation, research sources and uncertainty outside the documents. Report the most consequential selection, remaining evidence gaps and any check that was skipped or failed. Never claim a check you did not run.

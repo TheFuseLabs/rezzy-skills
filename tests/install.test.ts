@@ -104,7 +104,13 @@ test("skills CLI installs the skill in isolation with referenced files and stand
         "erin@example.org",
       ];
       if (kind === "resume")
-        args.push("--expect", "R&D Lab", "--expect", "Expected May 2027");
+        args.push(
+          "--no-more-evidence",
+          "--expect",
+          "R&D Lab",
+          "--expect",
+          "Expected May 2027",
+        );
       execFileSync(process.execPath, args, {
         cwd: project,
         encoding: "utf8",

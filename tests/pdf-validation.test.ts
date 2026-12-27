@@ -46,6 +46,7 @@ test("contact validation rejects partial email and phone matches on real PDFs wh
         "resume",
         "--source",
         source,
+        "--no-more-evidence",
         "--out",
         dest,
         "--base-state",
@@ -134,7 +135,7 @@ test("contact validation rejects partial email and phone matches on real PDFs wh
       "25%",
       "2025",
     ]),
-  ).resolves.toContain("Erin Patel");
+  ).resolves.toMatchObject({ text: expect.stringContaining("Erin Patel") });
 
   for (const rejected of [
     "erin@example.org",
@@ -175,6 +176,8 @@ test("build rejects stale drafts before and during compilation and preserves man
     expected,
     out,
     firstState,
+    false,
+    { noMoreEvidence: true },
   );
   expect(first.revision).toBe(join(out, "history/resume/001"));
   const firstPdf = readFileSync(join(out, "resume.pdf"));
@@ -191,6 +194,8 @@ test("build rejects stale drafts before and during compilation and preserves man
     expected,
     out,
     unchangedState,
+    false,
+    { noMoreEvidence: true },
   );
   expect(second.revision).toBe(join(out, "history/resume/002"));
   const secondPdf = readFileSync(join(out, "resume.pdf"));
@@ -241,7 +246,17 @@ writeFileSync(${JSON.stringify(join(out, "resume.tex"))}, ${JSON.stringify(concu
       manualEdit.replace("Lab volunteer mentor.", "Raced draft."),
     );
     await expect(
-      build(shim, scratchTex, "resume", 1, expected, out, midCompileState),
+      build(
+        shim,
+        scratchTex,
+        "resume",
+        1,
+        expected,
+        out,
+        midCompileState,
+        false,
+        { noMoreEvidence: true },
+      ),
     ).rejects.toThrow(/Working resume\.tex changed.*preserved.*--state/s);
     expect(read(join(out, "resume.tex"))).toBe(concurrentEdit);
     expect(readFileSync(join(out, "resume.pdf")).equals(secondPdf)).toBe(true);
@@ -268,6 +283,8 @@ writeFileSync(${JSON.stringify(join(out, "resume.tex"))}, ${JSON.stringify(concu
     expected,
     out,
     freshState,
+    false,
+    { noMoreEvidence: true },
   );
   expect(retried.revision).toBe(join(out, "history/resume/003"));
   expect(read(join(out, "resume.tex"))).toBe(merged);

@@ -47,7 +47,7 @@ function hasExpected(text: string, compact: string, value: string) {
 
 export async function validatePdf(
   pdf: Buffer,
-  pages: number,
+  pages: number | undefined,
   expected: string[],
 ) {
   const task = getDocument({
@@ -58,11 +58,21 @@ export async function validatePdf(
   });
   try {
     const doc = await task.promise;
-    if (doc.numPages !== pages)
+    if (pages !== undefined && doc.numPages !== pages)
       throw Error(`Expected ${pages} page(s), found ${doc.numPages}`);
     let text = "";
-    for (let n = 1; n <= pages; n++) {
-      const content = await (await doc.getPage(n)).getTextContent();
+    let fill = 0;
+    for (let n = 1; n <= doc.numPages; n++) {
+      const sheet = await doc.getPage(n);
+      const content = await sheet.getTextContent();
+      // The template has no footer. Measure the last visible baseline on page one.
+      if (n === 1) {
+        const [, bottom, , top] = sheet.view;
+        for (const item of content.items) {
+          if ("str" in item && item.str.trim())
+            fill = Math.max(fill, (top - item.transform[5]) / (top - bottom));
+        }
+      }
       const page = content.items
         .map((i) => ("str" in i ? i.str + (i.hasEOL ? "\n" : "") : ""))
         .join("");
@@ -75,7 +85,7 @@ export async function validatePdf(
       if (!hasExpected(nfkc, compact, value))
         throw Error("Missing expected text #" + (i + 1) + " in extracted PDF");
     }
-    return text;
+    return { text, pages: doc.numPages, fill };
   } finally {
     await task.destroy();
   }

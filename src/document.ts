@@ -8,6 +8,7 @@ import {
   publish,
   type Kind,
 } from "./history.ts";
+import { fitResume, type FitOptions } from "./fit.ts";
 import { validatePdf } from "./pdf.ts";
 
 export function checkLog(log: string) {
@@ -70,6 +71,7 @@ export async function build(
   destination?: string,
   baseState?: string,
   onlyCached = false,
+  options: FitOptions = {},
 ) {
   if (!Number.isSafeInteger(pages) || pages < 1 || expected.length < 2)
     throw Error("Supply a positive page target, name and contact");
@@ -81,6 +83,47 @@ export async function build(
   } else if (baseState !== undefined) {
     throw Error("Use --base-state with --out, not --check");
   }
+  const fitting = kind === "resume" && pages === 1 && !options.focusedEdit;
+  const render = (file: string) =>
+    compile(
+      compiler,
+      file,
+      kind,
+      fitting ? undefined : pages,
+      expected,
+      onlyCached,
+    );
+  const initial = await render(source);
+  const { selected, ...report } = fitting
+    ? await fitResume(initial, options, render)
+    : { selected: initial, action: "ready" };
+  const { input, pdf, source: file, ...stats } = selected;
+  if (!input.equals(readFileSync(file)))
+    throw Error("Source changed during build. Re-read and retry.");
+  if (destination && report.action !== "ready")
+    throw Error(
+      (stats.pages !== pages
+        ? "Expected " + pages + " page(s), found " + stats.pages + ". "
+        : "") +
+        "Resume needs " +
+        report.action +
+        ". Run --check and follow the fitting instructions before publishing.",
+    );
+  const revision =
+    destination && expectedState
+      ? publish(destination, kind, input, pdf, expectedState)
+      : undefined;
+  return { ...stats, ...report, selected: file, revision };
+}
+
+async function compile(
+  compiler: string,
+  source: string,
+  kind: Kind,
+  pages: number | undefined,
+  expected: string[],
+  onlyCached: boolean,
+) {
   const input = readFileSync(source);
   const active = stripComments(input.toString("utf8"));
   // Catch direct file and process requests before compilation. TeX can
@@ -115,20 +158,45 @@ export async function build(
     }
     checkLog(readFileSync(join(cwd, "document.log"), "utf8"));
     const pdf = readFileSync(join(cwd, "document.pdf"));
-    const text = await validatePdf(pdf, pages, expected);
+    const {
+      text,
+      pages: actual,
+      fill,
+    } = await validatePdf(pdf, pages, expected);
     if (!input.equals(readFileSync(source)))
       throw Error("Source changed during build. Re-read and retry.");
     const bullets = active
-      .split("\\section{Extra Curriculars")[0]
-      .matchAll(/\\resumeItem\{([^{}\n]*)\}/g);
-    const wrapCandidates = Array.from(bullets, (m) => m[1]).flatMap((s, i) =>
-      s.length > 111 && s.length < 153 ? [i + 1] : [],
+      .split(/\\section\*?\{Extra Curriculars/)[0]
+      .matchAll(/\\resumeItem\s*\{((?:\\.|[^{}\\]|\{[^{}]*\})*)\}/g);
+    const lengths = Array.from(
+      bullets,
+      (m) =>
+        m[1]
+          .replace(/\\[a-zA-Z]+[ ]*|[{}]|\\(?=[%&#_$])/g, "")
+          .replace(/\s+/g, " ")
+          .trim().length,
     );
-    const revision =
-      destination !== undefined && expectedState !== undefined
-        ? publish(destination, kind, input, pdf, expectedState)
-        : undefined;
-    return { pages, characters: text.trim().length, wrapCandidates, revision };
+    const wrapCandidates = lengths.flatMap((n, i) =>
+      n > 111 && n < 153 ? [i + 1] : [],
+    );
+    const body = text
+      .replace(
+        /^(?:Professional Summary|Education|Experience|Projects|Relevant Skills|Extra Curriculars and Achievements)\s*$/gim,
+        "",
+      )
+      .replace(/[•\s]+/g, " ")
+      .trim();
+    return {
+      source,
+      input,
+      pdf,
+      pages: actual,
+      characters: body.length,
+      fillPercent: Math.round(fill * 1000) / 10,
+      wrapCandidates,
+      shorten: wrapCandidates.filter((i) => lengths[i - 1] <= 132),
+      lengthen: wrapCandidates.filter((i) => lengths[i - 1] > 132),
+    };
   } finally {
     rmSync(cwd, { recursive: true, force: true });
   }

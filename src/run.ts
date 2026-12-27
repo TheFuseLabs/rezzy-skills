@@ -15,6 +15,9 @@ async function run() {
       id: { type: "string" },
       state: { type: "string" },
       source: { type: "string" },
+      candidate: { type: "string", multiple: true },
+      "no-more-evidence": { type: "boolean" },
+      "focused-edit": { type: "boolean" },
       kind: { type: "string" },
       pages: { type: "string" },
       expect: { type: "string", multiple: true },
@@ -23,6 +26,16 @@ async function run() {
       check: { type: "boolean" },
     },
   });
+  if (
+    (a.candidate || a["no-more-evidence"] || a["focused-edit"]) &&
+    (!a.source ||
+      a.kind !== "resume" ||
+      Number(a.pages ?? 1) !== 1 ||
+      (a["focused-edit"] && (a.candidate || a["no-more-evidence"])))
+  )
+    throw Error(
+      "Use fitting options only on a one-page resume. Use --focused-edit alone for a targeted edit.",
+    );
   if (a.setup || a.compiler) {
     if (Object.keys(a).length !== 1)
       throw Error("Run --compiler or --setup separately from other options.");
@@ -65,6 +78,11 @@ async function run() {
     a.out,
     a["base-state"],
     a["only-cached"],
+    {
+      candidates: a.candidate,
+      noMoreEvidence: a["no-more-evidence"],
+      focusedEdit: a["focused-edit"],
+    },
   );
 }
 run()
